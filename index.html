@@ -121,6 +121,9 @@ input,select{font:inherit;padding:8px 10px;border:1px solid var(--line);border-r
 .msg{font-size:14px;margin:0;min-height:1em}.msg.bad{color:var(--bad)}.msg.good{color:var(--good)}
 .hint{background:var(--bg);border-left:4px solid var(--brand);padding:8px 12px;border-radius:6px;font-size:13px}
 .ulist{width:100%}.ulist td{white-space:normal}
+.updbar{position:sticky;top:0;z-index:30;display:flex;gap:8px;align-items:center;flex-wrap:wrap;background:var(--brand);color:#fff;padding:10px 12px;border-radius:10px;margin-bottom:14px;box-shadow:0 2px 10px #0003}
+.updbar span{flex:1;min-width:150px;font-weight:600}.updbar .btn{background:#fff;color:var(--brand);border-color:#fff}.updbar .btn.x{background:none;color:#fff;border-color:#ffffff80}
+.notes h3{margin:12px 0 4px;color:var(--brand)}.notes ul{margin:0;padding-left:20px}.notes li{margin:4px 0}
 .toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--side);color:#fff;padding:10px 16px;border-radius:10px;font-size:14px;z-index:60;box-shadow:0 4px 14px #0004;max-width:90vw}
 </style>
 </head>
@@ -138,6 +141,7 @@ input,select{font:inherit;padding:8px 10px;border:1px solid var(--line);border-r
   <div class="lang"><button id="lang-fr" data-lang="fr">FR</button><button id="lang-nl" data-lang="nl">NL</button></div>
 </nav>
 <main>
+<div class="updbar hide" id="updBar" role="status"><span id="updBarText"></span><button class="btn sm" type="button" id="updBarBtn"></button><button class="btn sm x" type="button" id="updBarClose" aria-label="×">×</button></div>
 
 <section id="tab-dashboard">
   <div class="row" style="margin-bottom:16px">
@@ -276,6 +280,7 @@ input,select{font:inherit;padding:8px 10px;border:1px solid var(--line);border-r
 </div>
 <div class="modal" id="modal" hidden><div class="box"><div id="mBody"></div><div class="row" id="mBtns"></div></div></div>
 <div class="ov" id="ov" hidden><div class="box" id="ovBox"></div></div>
+<!--CL-START--><script type="application/json" id="changelog">[{"version":"1.2.0","date":"2026-11-30","fr":["Quand une nouvelle version existe, une barre orange l'annonce en haut de l'écran.","Après une mise à jour, cette fenêtre « Nouveautés » montre ce qui a changé."],"nl":["Is er een nieuwe versie, dan meldt een oranje balk bovenaan dat.","Na een update laat dit venster \"Wat is er nieuw\" zien wat er veranderd is."]},{"version":"1.1.0","date":"2026-11-30","fr":["Les mises à jour arrivent automatiquement sur le téléphone.","La version et le lien vers le guide sont affichés en bas de Paramètres."],"nl":["Updates komen vanzelf binnen op de telefoon.","De versie en de link naar de handleiding staan onderaan in Instellingen."]},{"version":"1.0.0","date":"2026-11-30","fr":["Synchronisation de la flotte entre plusieurs appareils via Google Drive.","Connexion avec nom d'utilisateur et mot de passe.","Assistant de configuration au premier démarrage."],"nl":["Synchronisatie van de vloot tussen toestellen via Google Drive.","Inloggen met gebruikersnaam en wachtwoord.","Installatie-assistent bij de eerste start."]}]</script><!--CL-END-->
 <!--GS-START--><script type="text/plain" id="gsCode">
 /**
  * Flotte BF – serveur de synchronisation (Google Apps Script)
@@ -603,7 +608,7 @@ function out_(obj) {
 
 <script>
 const KEY='flotte-bf-v1';
-const APP_VERSION='1.1.0'; // gezet door tools/publish.mjs
+const APP_VERSION='1.2.0'; // gezet door tools/publish.mjs
 const REPO='fameyoung/flotte-bf';
 /* ---------- vertalingen ---------- */
 const T={
@@ -693,6 +698,7 @@ Object.assign(T.fr,{
   inviteText:'Flotte BF – invitation\n1. Installez l\'application Flotte BF.\n2. Choisissez « Je rejoins une flotte existante ».\n3. Collez ce message.\nLien : {url}\nUtilisateur : {user}\nLe mot de passe vous est donné à part.',
   bTitle:'Rejoindre une flotte',bText:'Collez l\'invitation reçue (ou seulement le lien), puis votre nom d\'utilisateur et votre mot de passe.',inviteLabel:'Invitation ou lien',joinBtn:'Rejoindre la flotte',
   doneTitle:'C\'est prêt !',doneText:'La synchronisation marche. Le point en haut montre l\'état : vert = synchronisé. Le guide explique tout le reste.',
+  whatsNew:'Nouveautés',versionX:'Version {v}',updBarText:'Nouvelle version {v} disponible.',updNow:'Mettre à jour',updLater:'Plus tard',updDownload:'Télécharger',updPopupPwa:'Une nouvelle version ({v}) est prête. Mettre à jour maintenant ? Vos données restent.',
   updTitle:'Nouvelle version disponible',updText:'La version {v} est prête (vous avez {c}). Téléchargez le nouveau FlotteBF.exe, fermez l\'application et remplacez l\'ancien fichier. Vos données restent.',updToast:'Nouvelle version {v} disponible : voir Paramètres.',appVersion:'Version',guideLink:'Guide d\'utilisation',
   photoLoading:'Chargement de la photo…',photoFail:'La photo n\'a pas pu être chargée. Vérifiez internet.'
 });
@@ -729,6 +735,7 @@ Object.assign(T.nl,{
   inviteText:'Flotte BF – uitnodiging\n1. Installeer de app Flotte BF.\n2. Kies "Ik doe mee met een bestaande vloot".\n3. Plak dit bericht.\nLink: {url}\nGebruiker: {user}\nHet wachtwoord krijg je apart.',
   bTitle:'Meedoen met een vloot',bText:'Plak de uitnodiging (of alleen de link), dan je gebruikersnaam en wachtwoord.',inviteLabel:'Uitnodiging of link',joinBtn:'Meedoen met de vloot',
   doneTitle:'Klaar!',doneText:'De synchronisatie werkt. Het bolletje bovenaan toont de stand: groen = gesynchroniseerd. De handleiding legt de rest uit.',
+  whatsNew:'Wat is er nieuw',versionX:'Versie {v}',updBarText:'Nieuwe versie {v} beschikbaar.',updNow:'Bijwerken',updLater:'Later',updDownload:'Downloaden',updPopupPwa:'Er staat een nieuwe versie ({v}) klaar. Nu bijwerken? Je gegevens blijven bewaard.',
   updTitle:'Nieuwe versie beschikbaar',updText:'Versie {v} staat klaar (jij hebt {c}). Download de nieuwe FlotteBF.exe, sluit de app en vervang het oude bestand. Je gegevens blijven bewaard.',updToast:'Nieuwe versie {v} beschikbaar: zie Instellingen.',appVersion:'Versie',guideLink:'Handleiding',
   photoLoading:'Foto laden…',photoFail:'De foto kon niet worden geladen. Controleer internet.'
 });
@@ -1161,19 +1168,51 @@ function syncInit(){
   setInterval(()=>{if(document.visibilityState==='visible'&&linked())doSync()},60000);
 }
 
-/* ---------- versie en updates ---------- */
+/* ---------- versie, updates en "wat is er nieuw" ---------- */
 const isExe=()=>location.hostname==='tauri.localhost'||!!window.__TAURI_INTERNALS__;
-const newer=(a,b)=>{const x=String(a).replace(/^v/,'').split('.').map(Number),y=String(b).split('.').map(Number);for(let i=0;i<3;i++){if((x[i]||0)!==(y[i]||0))return(x[i]||0)>(y[i]||0)}return false};
-let updVersion=null;
-function renderUpdate(){
-  $('#appVer').innerHTML=`${t('appVersion')} ${APP_VERSION}${isExe()?' (Windows)':''} · <a href="https://fameyoung.github.io/flotte-bf/guide.html" target="_blank" rel="noopener">${t('guideLink')}</a>`;
-  $('#updCard').classList.toggle('hide',!updVersion);
-  if(updVersion){$('#updText').textContent=t('updText',{v:updVersion,c:APP_VERSION});$('#updLink').innerHTML=linkBox(`https://github.com/${REPO}/releases/latest/download/FlotteBF.exe`);$('#updLink').querySelectorAll('[data-copy]').forEach(b=>b.onclick=()=>copyText(b.dataset.copy,b))}
+const newer=(a,b)=>{const x=String(a).replace(/^v/,'').split('.').map(Number),y=String(b).replace(/^v/,'').split('.').map(Number);for(let i=0;i<3;i++){if((x[i]||0)!==(y[i]||0))return(x[i]||0)>(y[i]||0)}return false};
+const SITE='https://fameyoung.github.io/flotte-bf/';
+const EXE_URL=`https://github.com/${REPO}/releases/latest/download/FlotteBF.exe`;
+let CHANGES=[];try{CHANGES=JSON.parse($('#changelog').textContent)||[]}catch(e){}
+let updInfo=null,updPopupShown=false,updBarClosed=false;
+const notesHtml=list=>`<div class="notes">${list.map(c=>`<h3>${esc(t('versionX',{v:c.version}))} <span class="tag">${esc(fmtDate(c.date))}</span></h3><ul>${(c[lang]||c.fr||[]).map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`).join('')}</div>`;
+function showWhatsNew(){
+  let seen=null,old=false;
+  try{seen=localStorage.getItem(KEY+'-seen-version');old=!!(localStorage.getItem(KEY+'-setup-done')||localStorage.getItem(SK))}catch(e){}
+  if(!seen&&old)seen='1.1.0'; // gebruikers van voor deze functie
+  try{localStorage.setItem(KEY+'-seen-version',APP_VERSION)}catch(e){}
+  if(!seen||!newer(APP_VERSION,seen))return; // eerste installatie of geen nieuwe versie
+  const list=CHANGES.filter(c=>newer(c.version,seen)&&!newer(c.version,APP_VERSION));
+  if(list.length)modal(`<h2>${esc(t('whatsNew'))}</h2>${notesHtml(list)}`,[[t('ok'),'pri',true]]);
 }
+function renderUpdate(){
+  $('#appVer').innerHTML=`${t('appVersion')} ${APP_VERSION}${isExe()?' (Windows)':''} · <a href="${SITE}guide.html" target="_blank" rel="noopener">${t('guideLink')}</a>`;
+  const v=updInfo&&updInfo.version;
+  $('#updCard').classList.toggle('hide',!(v&&isExe()));
+  if(v&&isExe()){$('#updText').textContent=t('updText',{v,c:APP_VERSION});$('#updLink').innerHTML=linkBox(EXE_URL);$('#updLink').querySelectorAll('[data-copy]').forEach(b=>b.onclick=()=>copyText(b.dataset.copy,b))}
+  $('#updBar').classList.toggle('hide',!v||updBarClosed);
+  if(v){$('#updBarText').textContent=t('updBarText',{v});$('#updBarBtn').textContent=isExe()?t('updDownload'):t('updNow')}
+}
+async function showUpdatePopup(){
+  const v=updInfo.version,notes=notesHtml([{version:v,date:updInfo.date,fr:updInfo.fr,nl:updInfo.nl}]);
+  if(isExe()){
+    await modal(`<h2>${esc(t('updTitle'))}</h2><p>${esc(t('updText',{v,c:APP_VERSION}))}</p>${notes}${linkBox(EXE_URL)}`,[[t('close'),'pri',true]]);
+  }else{
+    const go=await modal(`<h2>${esc(t('updTitle'))}</h2><p>${esc(t('updPopupPwa',{v}))}</p>${notes}`,[[t('updLater'),'',false],[t('updNow'),'pri',true]]);
+    if(go)location.reload();
+  }
+}
+$('#modal').addEventListener('click',e=>{const b=e.target.closest('[data-copy]');if(b)copyText(b.dataset.copy,b)});
+$('#updBarBtn').onclick=()=>{if(isExe())showUpdatePopup();else location.reload()};
+$('#updBarClose').onclick=()=>{updBarClosed=true;renderUpdate()};
 async function checkUpdate(){
-  if(!isExe()||navigator.onLine===false)return;
-  try{const r=await fetch(`https://api.github.com/repos/${REPO}/releases/latest`,{cache:'no-store'});if(!r.ok)return;const j=await r.json();
-    const v=String(j.tag_name||'').replace(/^v/,'');if(v&&newer(v,APP_VERSION)){updVersion=v;renderUpdate();toast(t('updToast',{v}))}}catch(e){}
+  if(navigator.onLine===false||!(isExe()||/^https?:$/.test(location.protocol)))return;
+  try{
+    const r=await fetch((isExe()?SITE:'')+'version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;
+    const j=await r.json();if(!j||!j.version||!newer(j.version,APP_VERSION))return;
+    const fresh=!updInfo||updInfo.version!==j.version;updInfo=j;if(fresh)updBarClosed=false;renderUpdate();
+    if(fresh&&!updPopupShown&&$('#ov').hidden&&$('#modal').hidden){updPopupShown=true;showUpdatePopup()}
+  }catch(e){}
 }
 
 /* ---------- start ---------- */
@@ -1185,7 +1224,7 @@ $('#c-date').value=today();
 if(!db.vehicles.length&&!db.costs.length){try{if(!localStorage.getItem(KEY+'-demo-seen')){db=demo();save();localStorage.setItem(KEY+'-demo-seen','1')}}catch(e){db=demo()}}
 applyLang();
 syncInit();
-renderUpdate();setTimeout(checkUpdate,4000);
+renderUpdate();showWhatsNew();setTimeout(checkUpdate,3000);setInterval(checkUpdate,30*60000);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')checkUpdate()});
 let dip=null;const ib=$('#installBtn');
 addEventListener('beforeinstallprompt',e=>{e.preventDefault();dip=e;ib.classList.remove('hide')});
 ib.onclick=()=>{if(dip){dip.prompt();dip=null;ib.classList.add('hide')}};
