@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#c2410c"><title>Flotte BF – Guide / Handleiding</title><style>
+*{box-sizing:border-box}body{margin:0;background:#f5f4f0;color:#222;font:18px/1.6 system-ui,Segoe UI,Roboto,Arial,sans-serif}
+.bar{position:sticky;top:0;background:#c2410c;padding:8px;text-align:center;z-index:5}
+.bar button{font:inherit;font-weight:700;border:2px solid #fff;background:transparent;color:#fff;border-radius:8px;padding:6px 18px;margin:0 4px;cursor:pointer}
+.bar button.on{background:#fff;color:#c2410c}
+main{max-width:760px;margin:0 auto;padding:12px 16px 60px}
+.lang{display:none}.lang.on{display:block}
+header{padding:20px 0 4px}h1{font-size:2rem;color:#c2410c;margin:0 0 4px;line-height:1.2}header p{margin:0;font-size:1.1rem}
+nav{background:#fff;border-radius:12px;padding:6px 20px 12px;margin:16px 0;border:1px solid #e5e2da}nav h2{font-size:1.3rem;margin:10px 0 4px}nav ol{margin:0;padding-left:24px}nav a{color:#c2410c;font-weight:600;text-decoration:none}
+section{background:#fff;border:1px solid #e5e2da;border-radius:12px;padding:6px 20px 16px;margin:16px 0}
+h2{font-size:1.5rem;line-height:1.25;margin:14px 0 10px}.n{display:inline-block;width:2em;height:2em;line-height:2em;text-align:center;background:#c2410c;color:#fff;border-radius:50%;margin-right:10px;font-size:.8em;vertical-align:middle}
+ol,ul{padding-left:26px}li{margin:6px 0}
+table{border-collapse:collapse;width:100%;margin:10px 0;font-size:.95rem}th,td{border:1px solid #ddd;padding:8px;text-align:left;vertical-align:top}th{background:#fed7aa}
+.note,.tip,.warn{padding:10px 14px;border-radius:8px;margin:12px 0}.note{background:#f5f4f0}.tip{background:#ecfdf5;border-left:5px solid #16a34a}.warn{background:#fff7ed;border-left:5px solid #c2410c}
+.ph{background:#fef08a;padding:1px 6px;border-radius:4px}
+.cards{display:grid;gap:10px}.card{border:1px solid #e5e2da;border-left:5px solid #c2410c;border-radius:8px;padding:2px 14px 8px}.card h3{margin:8px 0 2px;color:#c2410c;font-size:1.15rem}.card p{margin:4px 0}
+dt{font-weight:700;margin-top:12px;color:#c2410c}dd{margin:2px 0 0}
+.diag{background:#f5f4f0;border-radius:10px;padding:8px;margin:10px 0}.diag svg{width:100%;height:auto;font-family:inherit}
+main,section,td,th,li,p,code{overflow-wrap:anywhere}html,body{overflow-x:hidden}
+@media (max-width:480px){section,nav{padding:6px 12px 14px}table{font-size:.85rem}th,td{padding:6px}}
+@media print{.bar{display:none}body{background:#fff;font-size:12pt}section,nav{border:0;break-inside:avoid-page}.lang{display:none}.lang.on{display:block}}
+</style></head>
+<body><div class="bar"><button data-l="fr" onclick="setLang('fr')">Français</button><button data-l="nl" onclick="setLang('nl')">Nederlands</button></div>
+<main><div class="lang" data-lang="fr"><header><h1>Guide Flotte BF</h1><p>Installer et utiliser l'application de coûts de flotte, pas à pas.</p></header><nav><h2>Sommaire</h2><ol><li><a href="#fr-how">Comment ça marche</a></li><li><a href="#fr-win">Installer sur Windows (PC)</a></li><li><a href="#fr-and">Installer sur Android (téléphone)</a></li><li><a href="#fr-first">Premier démarrage : l'assistant</a></li><li><a href="#fr-pathA">Gestionnaire : première installation (choix A)</a></li><li><a href="#fr-pathB">Partenaire : rejoindre la flotte (choix B)</a></li><li><a href="#fr-sync">Utilisation de tous les jours : la synchronisation</a></li><li><a href="#fr-tour">Petit tour des onglets</a></li><li><a href="#fr-cost">Coûts et limites</a></li><li><a href="#fr-safe">Sécurité</a></li><li><a href="#fr-faq">Problèmes fréquents</a></li></ol></nav><section id="fr-how"><h2><span class="n">1</span>Comment ça marche</h2>
+<p>Flotte BF suit les coûts de vos véhicules (carburant, entretien, assurance, salaires…). Vous et votre partenaire gérez <b>la même flotte</b> : chacun voit les mêmes chiffres, sur son téléphone ou son PC.</p>
+<div class="diag"><svg viewBox="0 0 640 170" role="img" aria-label="Téléphone + PC ⇄ Script Google ⇄ Fichier Drive" xmlns="http://www.w3.org/2000/svg">
+<defs><marker id="afr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#c2410c"/></marker></defs>
+<rect x="8" y="14" width="64" height="104" rx="9" fill="#fff" stroke="#444" stroke-width="3"/><rect x="16" y="26" width="48" height="72" fill="#fed7aa"/><circle cx="40" cy="108" r="4" fill="#444"/>
+<rect x="92" y="30" width="96" height="66" rx="5" fill="#fff" stroke="#444" stroke-width="3"/><rect x="100" y="38" width="80" height="50" fill="#fed7aa"/><path d="M122 96v14h36V96M108 110h72" stroke="#444" stroke-width="3" fill="none"/>
+<text x="40" y="140" text-anchor="middle" font-size="14">Téléphone</text><text x="140" y="140" text-anchor="middle" font-size="14">PC</text>
+<path d="M200 70H262" stroke="#c2410c" stroke-width="4" marker-start="url(#afr)" marker-end="url(#afr)"/>
+<rect x="270" y="30" width="150" height="80" rx="12" fill="#c2410c"/><text x="345" y="66" text-anchor="middle" font-size="16" fill="#fff" font-weight="bold">Script Google</text><text x="345" y="88" text-anchor="middle" font-size="13" fill="#fff">(votre compte)</text>
+<path d="M430 70H482" stroke="#c2410c" stroke-width="4" marker-start="url(#afr)" marker-end="url(#afr)"/>
+<path d="M490 44h38l10 12h92v66a6 6 0 0 1-6 6H496a6 6 0 0 1-6-6z" fill="#fde68a" stroke="#444" stroke-width="3"/><text x="565" y="92" text-anchor="middle" font-size="14" font-weight="bold">Fichier Drive</text><text x="565" y="110" text-anchor="middle" font-size="9">FlotteBF-donnees.json</text>
+</svg></div>
+<ul>
+<li>Vos données sont enregistrées dans <b>votre propre compte Google</b> (un petit fichier dans Google Drive).</li>
+<li>Le « script Google » est un petit programme qui relie les appareils à ce fichier.</li>
+<li>L'application marche aussi <b>sans internet</b>. Elle envoie les changements plus tard.</li>
+</ul></section><section id="fr-win"><h2><span class="n">2</span>Installer sur Windows (PC)</h2>
+<ol>
+<li>Téléchargez <a href="https://github.com/fameyoung/flotte-bf/releases/latest/download/FlotteBF.exe"><b>FlotteBF.exe</b></a>.</li>
+<li>Copiez le fichier <b>FlotteBF.exe</b> sur votre PC (par exemple sur le Bureau). Il n'y a pas d'installation.</li>
+<li>Double-cliquez sur <b>FlotteBF.exe</b>.</li>
+<li>Si Windows affiche <b>« Windows a protégé votre ordinateur »</b> : cliquez sur <b>Informations complémentaires</b>, puis sur <b>Exécuter quand même</b>.</li>
+</ol>
+<p class="note">Pourquoi ce message ? L'application n'est pas « signée » (la signature est payante). Ce n'est pas un virus.</p>
+<p>Il faut WebView2. Il est déjà présent sur Windows 10 et Windows 11.</p></section><section id="fr-and"><h2><span class="n">3</span>Installer sur Android (téléphone)</h2>
+<p>Sur Android, l'application s'ouvre dans internet : c'est une « web app » (PWA). Adresse : <a href="https://fameyoung.github.io/flotte-bf/"><b>https://fameyoung.github.io/flotte-bf/</b></a></p>
+<ol>
+<li>Ouvrez ce lien dans <b>Chrome</b>.</li>
+<li>Touchez le menu <b>⋮</b> (trois points en haut), puis <b>Installer l'application</b> ou <b>Ajouter à l'écran d'accueil</b>.</li>
+<li>Autre façon : dans l'application, ouvrez <b>Paramètres</b> et touchez <b>Installer sur ce téléphone</b>.</li>
+<li>L'icône apparaît sur votre écran d'accueil. Ouvrez-la comme une autre application.</li>
+</ol>
+<p>Une fois installée, elle <b>marche sans internet</b>.</p></section><section id="fr-first"><h2><span class="n">4</span>Premier démarrage : l'assistant</h2>
+<p>Au premier lancement, l'<b>Assistant de configuration</b> s'ouvre. Vous pouvez le rouvrir plus tard dans <b>Paramètres</b>. Il propose 3 choix :</p>
+<table>
+<tr><th>Choix</th><th>Pour qui ?</th></tr>
+<tr><td><b>A.</b> Je suis le gestionnaire : première installation</td><td>Le propriétaire, une seule fois. Voir section 5.</td></tr>
+<tr><td><b>B.</b> Je rejoins une flotte existante</td><td>Le partenaire. Voir section 6.</td></tr>
+<tr><td><b>C.</b> Utiliser sans synchronisation (seulement cet appareil)</td><td>Pour essayer, ou si une seule personne utilise l'application sur un seul appareil.</td></tr>
+</table></section><section id="fr-pathA"><h2><span class="n">5</span>Gestionnaire : première installation (choix A)</h2>
+<p class="note">À faire <b>une seule fois</b>, environ 5 à 10 minutes. C'est plus facile <b>sur un PC</b>.</p>
+<ol>
+<li>Connectez-vous à votre <b>compte Google</b> (celui de la flotte).</li>
+<li>Ouvrez cette page : <b>https://script.google.com/home/projects/create</b></li>
+<li>Dans l'application Flotte BF, touchez <b>Copier le code</b>.</li>
+<li>Dans l'éditeur Google, <b>effacez tout</b> et <b>collez</b> le code à la place.</li>
+<li>Enregistrez : <b>Ctrl+S</b>.</li>
+<li>Cliquez sur <b>Déployer</b> puis <b>Nouveau déploiement</b>.</li>
+<li>Cliquez sur l'icône <b>engrenage</b> et choisissez le type <b>Application Web</b>.</li>
+<li><b>Exécuter en tant que</b> : <b>Moi</b>.</li>
+<li><b>Qui a accès</b> : <b>Tout le monde</b>.</li>
+<li>Cliquez sur <b>Déployer</b>.</li>
+<li>Google demande une autorisation : cliquez sur <b>Autoriser l'accès</b> et choisissez votre compte.</li>
+<li>Un avertissement apparaît : <b>« Google n'a pas validé cette application »</b>. Cliquez sur <b>Paramètres avancés</b>, puis <b>Accéder à … (non sécurisé)</b>, puis <b>Autoriser</b>.</li>
+<li>Copiez l'<b>URL de l'application Web</b> (elle finit par <b>/exec</b>).</li>
+<li>Retournez dans Flotte BF et collez cette URL. L'application la teste.</li>
+<li>Créez votre <b>nom d'utilisateur</b> et votre <b>mot de passe</b> d'administrateur.</li>
+<li>La première synchronisation envoie vos données.</li>
+<li>Créez un compte pour votre partenaire, puis touchez <b>Copier l'invitation</b> et envoyez-la par <b>WhatsApp</b>.</li>
+</ol>
+<div class="tip"><b>Pourquoi l'avertissement de Google est sans danger :</b> c'est <b>votre propre script</b>, dans <b>votre propre compte</b>. Google ne le connaît pas, c'est tout. Il crée seulement un dossier <b>« Flotte BF »</b> dans votre Google Drive, avec un fichier <b>FlotteBF-donnees.json</b>.</div>
+<div class="warn"><b>Important :</b> l'invitation contient le lien et le nom d'utilisateur, <b>pas le mot de passe</b>. Donnez le mot de passe <b>séparément</b> : en personne ou par téléphone.</div></section><section id="fr-pathB"><h2><span class="n">6</span>Partenaire : rejoindre la flotte (choix B)</h2>
+<ol>
+<li>Installez l'application (section 2 ou 3).</li>
+<li>Au démarrage, choisissez <b>B. Je rejoins une flotte existante</b>.</li>
+<li>Collez l'<b>invitation</b> reçue par WhatsApp (ou seulement le lien).</li>
+<li>Écrivez votre <b>nom d'utilisateur</b> et votre <b>mot de passe</b>.</li>
+<li>L'application se connecte et charge la flotte. C'est fini.</li>
+</ol></section><section id="fr-sync"><h2><span class="n">7</span>Utilisation de tous les jours : la synchronisation</h2>
+<p>La synchronisation est <b>automatique</b> : après chaque changement, au démarrage, chaque minute, et quand internet revient.</p>
+<p>Regardez le <b>point de couleur</b> en haut de l'écran :</p>
+<table>
+<tr><th>État</th><th>Ce que ça veut dire</th></tr>
+<tr><td>synchronisé</td><td>Tout est à jour.</td></tr>
+<tr><td>synchronisation…</td><td>Envoi en cours.</td></tr>
+<tr><td>hors ligne</td><td>Pas d'internet. Vos changements seront synchronisés plus tard.</td></tr>
+<tr><td>non connecté</td><td>Vous n'êtes pas connecté à la flotte.</td></tr>
+<tr><td>erreur</td><td>Reconnectez-vous.</td></tr>
+</table>
+<ul>
+<li>Vous pouvez travailler <b>sans internet</b>. Les changements partent plus tard.</li>
+<li>Si vous et votre partenaire changez <b>la même ligne</b>, le changement <b>le plus récent</b> gagne. Si ce sont des lignes différentes, il n'y a <b>jamais</b> de problème.</li>
+<li>Quand vous <b>supprimez</b> quelque chose, la suppression est aussi synchronisée.</li>
+</ul>
+<p>Dans <b>Paramètres</b>, la carte <b>Synchronisation</b> contient :</p>
+<ul>
+<li><b>Synchroniser maintenant</b></li>
+<li><b>Se déconnecter</b></li>
+<li><b>Changer mot de passe</b></li>
+<li><b>Gérer les utilisateurs</b> (gestionnaire seulement)</li>
+<li><b>Assistant de configuration</b></li>
+</ul></section><section id="fr-tour"><h2><span class="n">8</span>Petit tour des onglets</h2>
+<div class="cards">
+<div class="card"><h3>Tableau de bord</h3><p>Les coûts par véhicule, par catégorie, par mois, et le coût par km.</p></div>
+<div class="card"><h3>Dépenses</h3><p>Ajoutez une dépense. Pour le carburant, entrez les <b>litres</b> : le montant est calculé avec le prix à la pompe. Vous pouvez ajouter une <b>photo du reçu</b>. Export <b>CSV</b> pour Excel.</p></div>
+<div class="card"><h3>Véhicules</h3><p>Plaque, modèle, type, carburant, chauffeur, et les coûts fixes par mois ou par an : crédit/leasing, salaire du chauffeur, assurance, TVM, carte de transport.</p></div>
+<div class="card"><h3>Échéances</h3><p>Rappels : visite technique, assurance, TVM, etc. Un badge apparaît quand il reste <b>30 jours ou moins</b>.</p></div>
+<div class="card"><h3>Paramètres</h3><p>Prix à la pompe (<b>vérifiez-les et mettez-les à jour vous-même</b>), données d'exemple, sauvegarde (télécharger / restaurer), effacer les données.</p></div>
+</div></section><section id="fr-cost"><h2><span class="n">9</span>Coûts et limites</h2>
+<ul>
+<li>Google Apps Script et Google Drive sont <b>gratuits</b> avec un compte Google normal.</li>
+<li>Les 15 Go de Google Drive sont <b>partagés</b> avec Gmail et Google Photos.</li>
+<li>Les <b>photos de reçus</b> sont rangées à part, dans le dossier <b>Flotte BF › Recus</b> de votre Google Drive. Elles prennent de la place dans vos 15 Go. Sur un autre appareil, la photo se charge quand vous touchez <b>Voir</b> (internet nécessaire).</li>
+</ul></section><section id="fr-safe"><h2><span class="n">10</span>Sécurité</h2>
+<ul>
+<li>Gardez le lien <b>/exec</b> <b>privé</b>. Avec le lien + un nom d'utilisateur + un mot de passe, on peut entrer dans la flotte.</li>
+<li>Choisissez des <b>mots de passe solides</b> (longs, difficiles à deviner).</li>
+<li>Mot de passe oublié ? Le gestionnaire peut le réinitialiser dans l'éditeur du script. <b>Demandez de l'aide</b>.</li>
+<li><b>Chaque mois</b>, faites une sauvegarde : <b>Paramètres &gt; Télécharger la sauvegarde</b>.</li>
+</ul></section><section id="fr-faq"><h2><span class="n">11</span>Problèmes fréquents</h2>
+<dl>
+<dt>« Erreur » ou « session expirée »</dt><dd>Connectez-vous de nouveau.</dd>
+<dt>Rien ne se synchronise</dt><dd>Vérifiez internet, puis touchez <b>Synchroniser maintenant</b> dans Paramètres.</dd>
+<dt>Le lien du script a changé après un nouveau déploiement</dt><dd>Ne faites pas « Nouveau déploiement » pour une mise à jour. Allez dans <b>Déployer &gt; Gérer les déploiements</b>, modifiez le déploiement existant et choisissez <b>Nouvelle version</b>. Ainsi, le lien reste le <b>même</b>. C'est important !</dd>
+<dt>Nouveau téléphone</dt><dd>Installez l'application (section 3), puis faites le choix B (section 6).</dd>
+<dt>Sur Windows, où sont mes données ?</dt><dd>Dans le dossier <b>%LOCALAPPDATA%\bf.flotte.app\EBWebView</b>. N'effacez pas ce dossier. Faites des sauvegardes régulières (Paramètres &gt; Télécharger la sauvegarde).</dd>
+</dl></section></div><div class="lang" data-lang="nl"><header><h1>Handleiding Flotte BF</h1><p>De app voor wagenparkkosten installeren en gebruiken, stap voor stap.</p></header><nav><h2>Inhoud</h2><ol><li><a href="#nl-how">Hoe werkt het?</a></li><li><a href="#nl-win">Installeren op Windows (pc)</a></li><li><a href="#nl-and">Installeren op Android (telefoon)</a></li><li><a href="#nl-first">Eerste start: de assistent</a></li><li><a href="#nl-pathA">Beheerder: eerste installatie (keuze A)</a></li><li><a href="#nl-pathB">Partner: het wagenpark joinen (keuze B)</a></li><li><a href="#nl-sync">Dagelijks gebruik: synchronisatie</a></li><li><a href="#nl-tour">Korte rondleiding door de tabbladen</a></li><li><a href="#nl-cost">Kosten en grenzen</a></li><li><a href="#nl-safe">Veiligheid</a></li><li><a href="#nl-faq">Veelvoorkomende problemen</a></li></ol></nav><section id="nl-how"><h2><span class="n">1</span>Hoe werkt het?</h2>
+<p>Flotte BF houdt de kosten van je voertuigen bij (brandstof, onderhoud, verzekering, lonen…). Jij en je partner beheren <b>hetzelfde wagenpark</b>: jullie zien allebei dezelfde cijfers, op telefoon of pc.</p>
+<div class="diag"><svg viewBox="0 0 640 170" role="img" aria-label="Telefoon + Pc ⇄ Google-script ⇄ Drive-bestand" xmlns="http://www.w3.org/2000/svg">
+<defs><marker id="anl" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#c2410c"/></marker></defs>
+<rect x="8" y="14" width="64" height="104" rx="9" fill="#fff" stroke="#444" stroke-width="3"/><rect x="16" y="26" width="48" height="72" fill="#fed7aa"/><circle cx="40" cy="108" r="4" fill="#444"/>
+<rect x="92" y="30" width="96" height="66" rx="5" fill="#fff" stroke="#444" stroke-width="3"/><rect x="100" y="38" width="80" height="50" fill="#fed7aa"/><path d="M122 96v14h36V96M108 110h72" stroke="#444" stroke-width="3" fill="none"/>
+<text x="40" y="140" text-anchor="middle" font-size="14">Telefoon</text><text x="140" y="140" text-anchor="middle" font-size="14">Pc</text>
+<path d="M200 70H262" stroke="#c2410c" stroke-width="4" marker-start="url(#anl)" marker-end="url(#anl)"/>
+<rect x="270" y="30" width="150" height="80" rx="12" fill="#c2410c"/><text x="345" y="66" text-anchor="middle" font-size="16" fill="#fff" font-weight="bold">Google-script</text><text x="345" y="88" text-anchor="middle" font-size="13" fill="#fff">(jouw account)</text>
+<path d="M430 70H482" stroke="#c2410c" stroke-width="4" marker-start="url(#anl)" marker-end="url(#anl)"/>
+<path d="M490 44h38l10 12h92v66a6 6 0 0 1-6 6H496a6 6 0 0 1-6-6z" fill="#fde68a" stroke="#444" stroke-width="3"/><text x="565" y="92" text-anchor="middle" font-size="14" font-weight="bold">Drive-bestand</text><text x="565" y="110" text-anchor="middle" font-size="9">FlotteBF-donnees.json</text>
+</svg></div>
+<ul>
+<li>Je gegevens staan in <b>je eigen Google-account</b> (een klein bestand in Google Drive).</li>
+<li>Het "Google-script" is een klein programma dat de toestellen met dat bestand verbindt.</li>
+<li>De app werkt ook <b>zonder internet</b>. Wijzigingen worden later verstuurd.</li>
+</ul></section><section id="nl-win"><h2><span class="n">2</span>Installeren op Windows (pc)</h2>
+<ol>
+<li>Download <a href="https://github.com/fameyoung/flotte-bf/releases/latest/download/FlotteBF.exe"><b>FlotteBF.exe</b></a>.</li>
+<li>Zet het bestand <b>FlotteBF.exe</b> op je pc (bijvoorbeeld op het Bureaublad). Er is geen installatie.</li>
+<li>Dubbelklik op <b>FlotteBF.exe</b>.</li>
+<li>Zie je <b>"Windows a protégé votre ordinateur"</b>? Klik op <b>Informations complémentaires</b> en dan op <b>Exécuter quand même</b>.</li>
+</ol>
+<p class="note">Waarom die melding? De app is niet "ondertekend" (dat kost geld). Het is geen virus.</p>
+<p>WebView2 is nodig. Dat staat al op Windows 10 en Windows 11.</p></section><section id="nl-and"><h2><span class="n">3</span>Installeren op Android (telefoon)</h2>
+<p>Op Android opent de app in internet: een "web-app" (PWA). Adres: <a href="https://fameyoung.github.io/flotte-bf/"><b>https://fameyoung.github.io/flotte-bf/</b></a></p>
+<ol>
+<li>Open die link in <b>Chrome</b>.</li>
+<li>Tik op het menu <b>⋮</b> (drie puntjes bovenaan) en dan op <b>Installer l'application</b> of <b>Ajouter à l'écran d'accueil</b>.</li>
+<li>Of: open in de app <b>Paramètres</b> en tik op <b>Installer sur ce téléphone</b>.</li>
+<li>Het icoon staat nu op je beginscherm. Open het zoals elke andere app.</li>
+</ol>
+<p>Na de installatie <b>werkt de app zonder internet</b>.</p></section><section id="nl-first"><h2><span class="n">4</span>Eerste start: de assistent</h2>
+<div class="note"><b>Let op de taal:</b> de knopnamen in deze handleiding zijn de Franse, zoals je vriend ze ziet. Zet je de app op <b>NL</b>, dan heten ze: Paramètres = <b>Instellingen</b>, Assistant de configuration = <b>Installatie-assistent</b>, Synchroniser maintenant = <b>Nu synchroniseren</b>, Gérer les utilisateurs = <b>Gebruikers beheren</b>, Copier le code = <b>Code kopiëren</b>, Copier l'invitation = <b>Uitnodiging kopiëren</b>, synchronisé = <b>gesynchroniseerd</b>, hors ligne = <b>offline</b>. In Google zelf hangt het af van de taal van je Google-account (Déployer = <b>Implementeren</b> = Deploy).</div>
+<p>Bij de eerste start opent de <b>Assistant de configuration</b>. Je kunt hem later opnieuw openen in <b>Paramètres</b>. Er zijn 3 keuzes:</p>
+<table>
+<tr><th>Keuze</th><th>Voor wie?</th></tr>
+<tr><td><b>A.</b> Je suis le gestionnaire : première installation</td><td>De eigenaar, één keer. Zie deel 5.</td></tr>
+<tr><td><b>B.</b> Je rejoins une flotte existante</td><td>De partner. Zie deel 6.</td></tr>
+<tr><td><b>C.</b> Utiliser sans synchronisation (seulement cet appareil)</td><td>Om te proberen, of als één persoon de app op één toestel gebruikt.</td></tr>
+</table></section><section id="nl-pathA"><h2><span class="n">5</span>Beheerder: eerste installatie (keuze A)</h2>
+<p class="note">Je doet dit <b>maar één keer</b>, ongeveer 5 tot 10 minuten. Het is makkelijker <b>op een pc</b>.</p>
+<ol>
+<li>Log in op je <b>Google-account</b> (dat van het wagenpark).</li>
+<li>Open deze pagina: <b>https://script.google.com/home/projects/create</b></li>
+<li>Tik in Flotte BF op <b>Copier le code</b>.</li>
+<li>Wis in de Google-editor <b>alles</b> en <b>plak</b> de code erin.</li>
+<li>Bewaar: <b>Ctrl+S</b>.</li>
+<li>Klik op <b>Déployer</b> en dan <b>Nouveau déploiement</b>.</li>
+<li>Klik op het <b>tandwiel</b> en kies het type <b>Application Web</b>.</li>
+<li><b>Exécuter en tant que</b>: <b>Moi</b>.</li>
+<li><b>Qui a accès</b>: <b>Tout le monde</b>.</li>
+<li>Klik op <b>Déployer</b>.</li>
+<li>Google vraagt toestemming: klik op <b>Autoriser l'accès</b> en kies je account.</li>
+<li>Er komt een waarschuwing: <b>"Google n'a pas validé cette application"</b>. Klik op <b>Paramètres avancés</b>, dan <b>Accéder à … (non sécurisé)</b>, dan <b>Autoriser</b>.</li>
+<li>Kopieer de <b>URL de l'application Web</b> (eindigt op <b>/exec</b>).</li>
+<li>Ga terug naar Flotte BF en plak die URL. De app test hem.</li>
+<li>Maak je <b>gebruikersnaam</b> en <b>wachtwoord</b> als beheerder.</li>
+<li>De eerste synchronisatie stuurt je gegevens op.</li>
+<li>Maak een account voor je partner, tik op <b>Copier l'invitation</b> en stuur die via <b>WhatsApp</b>.</li>
+</ol>
+<div class="tip"><b>Waarom de Google-waarschuwing veilig is:</b> het is <b>je eigen script</b> in <b>je eigen account</b>. Google kent het gewoon niet. Het maakt alleen een map <b>"Flotte BF"</b> in je Google Drive, met een bestand <b>FlotteBF-donnees.json</b>.</div>
+<div class="warn"><b>Belangrijk:</b> de uitnodiging bevat de link en de gebruikersnaam, <b>niet het wachtwoord</b>. Geef het wachtwoord <b>apart</b>: persoonlijk of telefonisch.</div></section><section id="nl-pathB"><h2><span class="n">6</span>Partner: het wagenpark joinen (keuze B)</h2>
+<ol>
+<li>Installeer de app (deel 2 of 3).</li>
+<li>Kies bij de start <b>B. Je rejoins une flotte existante</b>.</li>
+<li>Plak de <b>uitnodiging</b> uit WhatsApp (of alleen de link).</li>
+<li>Vul je <b>gebruikersnaam</b> en <b>wachtwoord</b> in.</li>
+<li>De app logt in en laadt het wagenpark. Klaar.</li>
+</ol></section><section id="nl-sync"><h2><span class="n">7</span>Dagelijks gebruik: synchronisatie</h2>
+<p>Synchroniseren gaat <b>automatisch</b>: na elke wijziging, bij het starten, elke minuut en als internet terugkomt.</p>
+<p>Kijk naar het <b>gekleurde bolletje</b> bovenaan:</p>
+<table>
+<tr><th>Status</th><th>Betekenis</th></tr>
+<tr><td>synchronisé</td><td>Alles is bijgewerkt.</td></tr>
+<tr><td>synchronisation…</td><td>Bezig met versturen.</td></tr>
+<tr><td>hors ligne</td><td>Geen internet. Wijzigingen worden later gesynchroniseerd.</td></tr>
+<tr><td>non connecté</td><td>Je bent niet verbonden met het wagenpark.</td></tr>
+<tr><td>erreur</td><td>Log opnieuw in.</td></tr>
+</table>
+<ul>
+<li>Je kunt <b>zonder internet</b> werken. Wijzigingen gaan later weg.</li>
+<li>Wijzigen jij en je partner <b>hetzelfde item</b>, dan wint de <b>meest recente</b> wijziging. Bij verschillende items is er <b>nooit</b> een probleem.</li>
+<li>Ook <b>verwijderen</b> wordt gesynchroniseerd.</li>
+</ul>
+<p>In <b>Paramètres</b> staat de kaart <b>Synchronisation</b> met:</p>
+<ul>
+<li><b>Synchroniser maintenant</b></li>
+<li><b>Se déconnecter</b></li>
+<li><b>Changer mot de passe</b></li>
+<li><b>Gérer les utilisateurs</b> (alleen beheerder)</li>
+<li><b>Assistant de configuration</b></li>
+</ul></section><section id="nl-tour"><h2><span class="n">8</span>Korte rondleiding door de tabbladen</h2>
+<div class="cards">
+<div class="card"><h3>Tableau de bord</h3><p>Kosten per voertuig, per categorie, per maand, en kosten per km.</p></div>
+<div class="card"><h3>Dépenses</h3><p>Voeg een uitgave toe. Voor brandstof vul je de <b>liters</b> in: het bedrag wordt berekend met de pompprijs. Je kunt een <b>foto van het bonnetje</b> toevoegen. Export als <b>CSV</b> voor Excel.</p></div>
+<div class="card"><h3>Véhicules</h3><p>Nummerplaat, model, type, brandstof, chauffeur en vaste kosten per maand of jaar: krediet/leasing, loon van de chauffeur, verzekering, TVM, vervoerskaart.</p></div>
+<div class="card"><h3>Échéances</h3><p>Herinneringen: technische keuring, verzekering, TVM, enz. Er komt een badge als het nog <b>30 dagen of minder</b> is.</p></div>
+<div class="card"><h3>Paramètres</h3><p>Pompprijzen (<b>controleer en pas ze zelf aan</b>), voorbeeldgegevens, back-up (downloaden / terugzetten), gegevens wissen.</p></div>
+</div></section><section id="nl-cost"><h2><span class="n">9</span>Kosten en grenzen</h2>
+<ul>
+<li>Google Apps Script en Google Drive zijn <b>gratis</b> met een gewoon Google-account.</li>
+<li>De 15 GB van Google Drive wordt <b>gedeeld</b> met Gmail en Google Foto's.</li>
+<li><b>Foto's van bonnetjes</b> staan apart, in de map <b>Flotte BF › Recus</b> in je Google Drive. Ze tellen mee in je 15 GB. Op een ander toestel laadt de foto als je op <b>Bekijk</b> tikt (internet nodig).</li>
+</ul></section><section id="nl-safe"><h2><span class="n">10</span>Veiligheid</h2>
+<ul>
+<li>Houd de <b>/exec</b>-link <b>privé</b>. Met de link + een gebruikersnaam + een wachtwoord komt iemand in het wagenpark.</li>
+<li>Kies <b>sterke wachtwoorden</b> (lang, moeilijk te raden).</li>
+<li>Wachtwoord vergeten? De beheerder kan het resetten in de scripteditor. <b>Vraag hulp</b> ("demandez de l'aide").</li>
+<li><b>Elke maand</b> een back-up maken: <b>Paramètres &gt; Télécharger la sauvegarde</b>.</li>
+</ul></section><section id="nl-faq"><h2><span class="n">11</span>Veelvoorkomende problemen</h2>
+<dl>
+<dt>"Erreur" of "session expirée"</dt><dd>Log opnieuw in.</dd>
+<dt>Er synchroniseert niets</dt><dd>Controleer het internet en tik in Paramètres op <b>Synchroniser maintenant</b>.</dd>
+<dt>De scriptlink is veranderd na een nieuwe deployment</dt><dd>Kies voor een update niet "Nouveau déploiement". Ga naar <b>Déployer &gt; Gérer les déploiements</b>, bewerk de bestaande deployment en kies <b>Nouvelle version</b>. Dan blijft de link <b>dezelfde</b>. Dit is belangrijk!</dd>
+<dt>Nieuwe telefoon</dt><dd>Installeer de app (deel 3) en kies daarna B (deel 6).</dd>
+<dt>Waar staan mijn gegevens op Windows?</dt><dd>In de map <b>%LOCALAPPDATA%\bf.flotte.app\EBWebView</b>. Wis die map niet. Maak regelmatig een back-up (Paramètres &gt; Télécharger la sauvegarde).</dd>
+</dl></section></div></main><script>function setLang(l){document.documentElement.lang=l;document.querySelectorAll('.lang').forEach(function(e){e.classList.toggle('on',e.dataset.lang===l)});document.querySelectorAll('.bar button').forEach(function(b){b.classList.toggle('on',b.dataset.l===l)});try{localStorage.setItem('guideLang',l)}catch(e){}window.scrollTo(0,0)}
+var s='fr';try{s=localStorage.getItem('guideLang')||'fr'}catch(e){}setLang(s==='nl'?'nl':'fr');</script></body></html>

@@ -1,0 +1,1172 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Flotte BF</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#c2410c">
+<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="claude:viewport-fit-sides" content="cover">
+<style>
+/* Layout: zijbalk met tabs (desktop), tabs bovenaan (telefoon); kaarten met cijfers, tabellen scrollen zelf */
+:root{
+  --bg:#f5f4f0;--card:#fff;--ink:#1f1d1a;--muted:#6f6a61;--line:#e5e1d8;
+  --brand:#c2410c;--brand-ink:#fff;--warn:#b45309;--bad:#b91c1c;--good:#15803d;
+  --side:#1c1a17;--side-ink:#d6d0c4;--side-hi:#ffffff;--accent2:#15803d;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#12110f;--card:#1c1a17;--ink:#ece7dd;--muted:#a39d91;--line:#33302a;--side:#0b0a09;--brand:#ea580c;color-scheme:dark;
+}}
+:root[data-theme="dark"]{--bg:#12110f;--card:#1c1a17;--ink:#ece7dd;--muted:#a39d91;--line:#33302a;--side:#0b0a09;--brand:#ea580c;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--ink)}
+.layout{display:flex;min-height:100vh}
+nav{width:230px;background:var(--side);color:var(--side-ink);padding:20px 12px;flex-shrink:0;display:flex;flex-direction:column;gap:2px}
+nav .brand{font-size:18px;font-weight:700;margin:0 8px 6px;color:var(--side-hi)}
+nav .brand span{color:#fb923c}
+nav .flag{display:flex;height:4px;margin:0 8px 16px;border-radius:2px;overflow:hidden;width:60px}
+nav .flag i{flex:1}
+nav button.tab{display:block;width:100%;text-align:left;background:none;border:0;color:inherit;padding:10px 12px;border-radius:8px;font:inherit;cursor:pointer}
+nav button.tab.active,nav button.tab:hover{background:#ffffff14;color:var(--side-hi)}
+nav .badge{float:right;background:var(--bad);color:#fff;border-radius:10px;padding:0 7px;font-size:12px}
+.lang{display:flex;gap:4px;margin:16px 8px 0}
+.lang button{flex:1;font:inherit;font-size:13px;padding:6px;border-radius:6px;border:1px solid #ffffff30;background:none;color:var(--side-ink);cursor:pointer}
+.lang button.on{background:var(--side-hi);color:var(--side);border-color:var(--side-hi);font-weight:600}
+main{flex:1;padding-block:24px;padding-left:max(24px,env(safe-area-inset-left,0px));padding-right:max(24px,env(safe-area-inset-right,0px));max-width:1200px;min-width:0}
+h2{margin:0 0 16px;font-size:22px}
+h3{margin:0 0 12px;font-size:16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;margin-bottom:16px;min-width:0}
+.grid{display:grid;gap:12px}
+.stats{grid-template-columns:repeat(auto-fit,minmax(180px,1fr))}
+.stat .lbl{color:var(--muted);font-size:13px}
+.stat .val{font-size:22px;font-weight:650;margin-top:4px;font-variant-numeric:tabular-nums}
+.two{grid-template-columns:1fr 1fr}
+@media (max-width:860px){
+  .layout{flex-direction:column}
+  nav{width:auto;flex-direction:row;flex-wrap:wrap;gap:4px;padding-block:10px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+  nav .brand{width:auto;margin:4px 8px 8px 0;flex:1}
+  nav .flag{display:none}
+  .lang{margin:0;order:-1;width:auto;flex:0 0 auto;align-self:center}
+  nav .brand{order:-2}
+  nav button.tab{width:auto}
+  main{padding-block:16px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+  .two{grid-template-columns:1fr}
+}
+table{width:100%;border-collapse:collapse;font-size:14px;font-variant-numeric:tabular-nums}
+th,td{padding:8px 6px;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap}
+th{color:var(--muted);font-weight:600;font-size:12px;text-transform:uppercase;letter-spacing:.4px}
+td.num,th.num{text-align:right}
+.scroll{overflow-x:auto}
+form.f{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;align-items:end}
+label{display:flex;flex-direction:column;font-size:12px;color:var(--muted);gap:4px}
+input,select{font:inherit;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);min-width:0}
+.btn{font:inherit;padding:8px 14px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
+.btn.pri{background:var(--brand);border-color:var(--brand);color:var(--brand-ink)}
+.btn.sm{padding:4px 8px;font-size:13px}
+@media (max-width:860px){
+  .btn.sm{padding:9px 12px;min-height:40px}
+  .lang button{padding:9px 10px;min-width:42px}
+  #costTable td:last-child,#vehList td:last-child,#remList td:last-child{position:sticky;right:0;background:var(--card);box-shadow:-6px 0 6px -6px #0003}
+}
+.btn.del{color:var(--bad)}
+.btn:focus-visible,input:focus-visible,select:focus-visible,nav button:focus-visible{outline:2px solid var(--brand);outline-offset:2px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.spacer{flex:1}
+.pill{display:inline-block;padding:1px 8px;border-radius:10px;font-size:12px;font-weight:600}
+.pill.bad{background:#b91c1c22;color:var(--bad)}
+.pill.warn{background:#b4530922;color:var(--warn)}
+.pill.good{background:#15803d22;color:var(--good)}
+.bar{display:flex;align-items:center;gap:8px;margin:6px 0;font-size:13px}
+.bar .name{width:120px;flex-shrink:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bar .track{flex:1;background:var(--bg);border-radius:6px;height:16px;overflow:hidden;min-width:0}
+.bar .fill{display:block;height:100%;border-radius:6px}
+.bar .amt{width:120px;text-align:right;flex-shrink:0;font-variant-numeric:tabular-nums}
+.months{display:flex;align-items:flex-end;gap:6px;height:170px;padding-top:10px}
+.months .m{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;font-size:11px;color:var(--muted);min-width:0}
+.months .col{width:100%;background:var(--brand);border-radius:4px 4px 0 0;min-height:2px}
+.muted{color:var(--muted)}
+.empty{color:var(--muted);text-align:center;padding:24px}
+.hl{background:#b91c1c12}
+.tag{font-size:12px;color:var(--muted)}
+.hide{display:none!important}
+.modal{position:fixed;inset:0;background:#0008;display:flex;align-items:center;justify-content:center;z-index:50;padding:16px}
+.modal[hidden]{display:none}
+.modal .box{background:var(--card);color:var(--ink);border-radius:12px;padding:18px;max-width:560px;width:100%;max-height:90vh;overflow:auto;display:flex;flex-direction:column;gap:12px}
+.modal textarea{width:100%;height:180px;font:12px ui-monospace,monospace;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:8px}
+.modal img{max-width:100%;border-radius:8px}
+.modal .row{justify-content:flex-end}
+/* synchronisatie: status in de zijbalk, volledig scherm voor assistent en inloggen */
+.syncst{display:flex;align-items:center;gap:6px;background:none;border:0;color:var(--side-ink);font:inherit;font-size:12px;cursor:pointer;margin:0 8px 12px;padding:2px 0;text-align:left}
+.syncst i{width:9px;height:9px;border-radius:50%;background:#78716c;flex-shrink:0}
+.syncst.ok i{background:#22c55e}.syncst.busy i{background:#facc15}.syncst.offline i{background:#94a3b8}.syncst.auth i,.syncst.error i{background:#ef4444}
+@media (max-width:860px){.syncst{order:-1;margin:0 4px 0 0;width:100%}}
+.ov{position:fixed;inset:0;background:var(--bg);z-index:40;overflow:auto;display:flex;justify-content:center;padding:16px}
+.ov[hidden]{display:none}
+.ov .box{max-width:560px;width:100%;margin:auto 0;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:20px;display:flex;flex-direction:column;gap:12px}
+.ov h2{margin:0;color:var(--brand)}
+.ov ol{padding-left:22px;margin:0}.ov li{margin:7px 0}
+.ov form{display:flex;flex-direction:column;gap:10px}
+.ov label{font-size:13px}.ov input,.ov textarea{width:100%;font:inherit;padding:10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink)}
+.ov textarea{height:96px;font-size:13px}
+.ov .btn{padding:10px 16px}
+.ov label.radio{flex-direction:row;align-items:center;gap:8px;font-size:14px;color:var(--ink)}.ov label.radio input{width:auto}
+.choice{display:block;width:100%;text-align:left;padding:14px;border:1px solid var(--line);border-left:5px solid var(--brand);border-radius:10px;background:var(--card);color:var(--ink);font:inherit;cursor:pointer}
+.choice b{display:block;font-size:16px;margin-bottom:2px}.choice span{color:var(--muted);font-size:13px}
+.choice:hover,.choice:focus-visible{background:var(--bg)}
+.dots{display:flex;gap:6px}.dots i{width:9px;height:9px;border-radius:50%;background:var(--line)}.dots i.on{background:var(--brand)}
+.ovlang{display:flex;gap:4px}.ovlang button{font:inherit;font-size:13px;padding:6px 10px;border-radius:6px;border:1px solid var(--line);background:none;color:var(--ink);cursor:pointer}.ovlang button.on{background:var(--brand);border-color:var(--brand);color:#fff}
+.linkbox{display:flex;gap:6px;align-items:center;flex-wrap:wrap}.linkbox code{flex:1 1 200px;min-width:0;overflow-wrap:anywhere;background:var(--bg);padding:8px;border-radius:6px;font-size:12px}
+.msg{font-size:14px;margin:0;min-height:1em}.msg.bad{color:var(--bad)}.msg.good{color:var(--good)}
+.hint{background:var(--bg);border-left:4px solid var(--brand);padding:8px 12px;border-radius:6px;font-size:13px}
+.ulist{width:100%}.ulist td{white-space:normal}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--side);color:#fff;padding:10px 16px;border-radius:10px;font-size:14px;z-index:60;box-shadow:0 4px 14px #0004;max-width:90vw}
+</style>
+</head>
+<body>
+<div class="layout">
+<nav>
+  <div class="brand" data-i18n-html="brand"></div>
+  <div class="flag" aria-hidden="true"><i style="background:#ef2b2d"></i><i style="background:#fcd116"></i><i style="background:#009e49"></i></div>
+  <button class="syncst off" id="syncSt" type="button"><i></i><span></span></button>
+  <button class="tab active" data-tab="dashboard" data-i18n="navOverview"></button>
+  <button class="tab" data-tab="kosten" data-i18n="navCosts"></button>
+  <button class="tab" data-tab="voertuigen" data-i18n="navVehicles"></button>
+  <button class="tab" data-tab="herinneringen"><span data-i18n="navReminders"></span> <span id="remBadge" class="badge hide"></span></button>
+  <button class="tab" data-tab="instellingen" data-i18n="navData"></button>
+  <div class="lang"><button id="lang-fr" data-lang="fr">FR</button><button id="lang-nl" data-lang="nl">NL</button></div>
+</nav>
+<main>
+
+<section id="tab-dashboard">
+  <div class="row" style="margin-bottom:16px">
+    <h2 style="margin:0" data-i18n="navOverview"></h2><span class="spacer"></span>
+    <label style="flex-direction:row;align-items:center;gap:8px"><span data-i18n="year"></span> <select id="yearSel"></select></label>
+  </div>
+  <div id="noData" class="card empty hide" data-i18n="noData"></div>
+  <div class="grid stats" id="stats"></div>
+  <div class="card" style="margin-top:16px">
+    <h3 data-i18n="perVehicle"></h3>
+    <div class="scroll"><table id="vehTable"></table></div>
+    <p class="tag" data-i18n="vehNote"></p>
+  </div>
+  <div class="grid two">
+    <div class="card"><h3 data-i18n="byCat"></h3><div id="catBars"></div></div>
+    <div class="card"><h3 data-i18n="byMonth"></h3><div class="months" id="monthBars"></div></div>
+  </div>
+</section>
+
+<section id="tab-kosten" class="hide">
+  <h2 data-i18n="navCosts"></h2>
+  <div class="card">
+    <h3 data-i18n="addCost"></h3>
+    <form class="f" id="costForm">
+      <label><span data-i18n="date"></span><input id="c-date" type="date" name="date" required></label>
+      <label><span data-i18n="vehicle"></span><select id="c-veh" name="vehicleId" required></select></label>
+      <label><span data-i18n="category"></span><select id="c-cat" name="cat" required></select></label>
+      <label class="fuelOnly"><span data-i18n="liters"></span><input id="c-lit" type="number" step="0.1" min="0" name="liters"></label>
+      <label><span data-i18n="amount"></span><input id="c-amt" type="number" step="1" min="0" name="amount" required></label>
+      <label><span data-i18n="odo"></span><input id="c-km" type="number" min="0" name="km"></label>
+      <label><span data-i18n="note"></span><input id="c-note" name="note" data-i18n-ph="notePh"></label>
+      <label><span data-i18n="receipt"></span><input id="c-rec" type="file" name="receipt" accept="image/*"></label>
+      <button class="btn pri" type="submit" data-i18n="save"></button>
+    </form>
+    <p class="tag fuelOnly" id="fuelHint"></p>
+  </div>
+  <div class="card">
+    <div class="row" style="margin-bottom:10px">
+      <h3 style="margin:0" data-i18n="allCosts"></h3><span class="spacer"></span>
+      <select id="fVeh"></select><select id="fCat"></select>
+      <button class="btn sm" id="csvBtn" data-i18n="export"></button>
+    </div>
+    <div class="scroll"><table id="costTable"></table></div>
+  </div>
+</section>
+
+<section id="tab-voertuigen" class="hide">
+  <h2 data-i18n="navVehicles"></h2>
+  <div class="card">
+    <h3 id="vehFormTitle"></h3>
+    <form class="f" id="vehForm">
+      <input type="hidden" name="id" id="v-id">
+      <label><span data-i18n="plate"></span><input id="v-plate" name="plate" required data-i18n-ph="platePh"></label>
+      <label><span data-i18n="model"></span><input id="v-name" name="name" required data-i18n-ph="modelPh"></label>
+      <label><span data-i18n="kind"></span><select id="v-kind" name="kind"></select></label>
+      <label><span data-i18n="fuelType"></span><select id="v-fuel" name="fuel"></select></label>
+      <label><span data-i18n="driver"></span><input id="v-driver" name="driver"></label>
+      <label><span data-i18n="lease"></span><input id="v-lease" type="number" step="1" min="0" name="lease"></label>
+      <label><span data-i18n="salary"></span><input id="v-salary" type="number" step="1" min="0" name="salary"></label>
+      <label><span data-i18n="insurance"></span><input id="v-ins" type="number" step="1" min="0" name="insurance"></label>
+      <label><span data-i18n="tvm"></span><input id="v-tvm" type="number" step="1" min="0" name="tvm"></label>
+      <label><span data-i18n="transport"></span><input id="v-tr" type="number" step="1" min="0" name="transport"></label>
+      <div class="row"><button class="btn pri" type="submit" data-i18n="save"></button><button class="btn hide" type="button" id="vehCancel" data-i18n="cancel"></button></div>
+    </form>
+    <p class="tag" data-i18n="fixedNote"></p>
+  </div>
+  <div class="card"><div class="scroll"><table id="vehList"></table></div></div>
+</section>
+
+<section id="tab-herinneringen" class="hide">
+  <h2 data-i18n="navReminders"></h2>
+  <div class="card">
+    <h3 data-i18n="addRem"></h3>
+    <form class="f" id="remForm">
+      <label><span data-i18n="vehicle"></span><select id="r-veh" name="vehicleId" required></select></label>
+      <label><span data-i18n="type"></span><select id="r-type" name="type"></select></label>
+      <label><span data-i18n="date"></span><input id="r-date" type="date" name="date" required></label>
+      <label><span data-i18n="note"></span><input id="r-note" name="note"></label>
+      <button class="btn pri" type="submit" data-i18n="save"></button>
+    </form>
+  </div>
+  <div class="card"><div class="scroll"><table id="remList"></table></div></div>
+</section>
+
+<section id="tab-instellingen" class="hide">
+  <h2 data-i18n="navData"></h2>
+  <div class="card" id="syncCard">
+    <h3 data-i18n="syncTitle"></h3>
+    <p class="muted" id="syncInfo"></p>
+    <p class="tag" id="syncMeta"></p>
+    <div class="row">
+      <button class="btn pri" id="syncNowBtn" type="button" data-i18n="syncNow"></button>
+      <button class="btn" id="usersBtn" type="button" data-i18n="manageUsers"></button>
+      <button class="btn" id="chgPwBtn" type="button" data-i18n="chgPw"></button>
+      <button class="btn" id="logoutBtn" type="button" data-i18n="logout"></button>
+      <button class="btn" id="wizBtn" type="button" data-i18n="wizBtn"></button>
+    </div>
+  </div>
+  <div class="card">
+    <h3 data-i18n="pricesTitle"></h3>
+    <form class="f" id="priceForm">
+      <label><span data-i18n="priceGasoil"></span><input id="p-gasoil" type="number" step="1" min="0" name="gasoil"></label>
+      <label><span data-i18n="priceSuper"></span><input id="p-super" type="number" step="1" min="0" name="super"></label>
+      <button class="btn pri" type="submit" data-i18n="save"></button>
+    </form>
+    <p class="tag" data-i18n="priceNote"></p>
+  </div>
+  <div class="card">
+    <h3 data-i18n="demoTitle"></h3>
+    <p class="muted" data-i18n="demoText"></p>
+    <button class="btn pri" id="demoBtn" data-i18n="demoBtn"></button>
+  </div>
+  <div class="card">
+    <h3 data-i18n="backupTitle"></h3>
+    <p class="muted" data-i18n="backupText"></p>
+    <div class="row">
+      <button class="btn" id="backupBtn" data-i18n="backupDl"></button>
+      <label class="btn" style="flex-direction:row;color:var(--ink)"><span data-i18n="restore"></span><input type="file" id="restoreInp" accept=".json" class="hide"></label>
+      <button class="btn del" id="wipeBtn" data-i18n="wipe"></button>
+    </div>
+  </div>
+  <div class="card" id="installCard">
+    <h3 data-i18n="installTitle"></h3>
+    <p class="muted" data-i18n="installHint"></p>
+    <button class="btn pri hide" id="installBtn" data-i18n="installBtn"></button>
+  </div>
+</section>
+
+</main>
+</div>
+<div class="modal" id="modal" hidden><div class="box"><div id="mBody"></div><div class="row" id="mBtns"></div></div></div>
+<div class="ov" id="ov" hidden><div class="box" id="ovBox"></div></div>
+<!--GS-START--><script type="text/plain" id="gsCode">
+/**
+ * Flotte BF – serveur de synchronisation (Google Apps Script)
+ *
+ * Ce script tourne dans VOTRE compte Google. Il garde les données de la flotte
+ * dans un seul fichier : Google Drive > dossier « Flotte BF » > « FlotteBF-donnees.json ».
+ * Les photos des reçus sont rangées dans le sous-dossier « Recus ».
+ *
+ * Installation : Déployer > Nouveau déploiement > Application Web
+ *   Exécuter en tant que : Moi      Qui a accès : Tout le monde
+ * Après une modification du code : Déployer > Gérer les déploiements > (crayon)
+ *   > Version : Nouvelle version. Ainsi le lien /exec reste le même.
+ *
+ * Mot de passe oublié : dans l'éditeur, remplacez les valeurs ci-dessous dans
+ * la fonction aideMotDePasse, choisissez « aideMotDePasse » en haut et cliquez sur Exécuter.
+ */
+
+var FILE_NAME = 'FlotteBF-donnees.json';
+var FOLDER_NAME = 'Flotte BF';
+var PHOTO_FOLDER = 'Recus';
+var TOKEN_DAYS = 180;      // une connexion reste valable 180 jours
+var TOMB_DAYS = 180;       // les suppressions sont gardées 180 jours
+var MAX_FAIL = 5;          // 5 mauvais mots de passe ...
+var BLOCK_SEC = 600;       // ... = compte bloqué 10 minutes
+var KINDS = ['vehicles', 'costs', 'reminders'];
+
+/* ---------- aide manuelle ---------- */
+
+// À lancer depuis l'éditeur si quelqu'un a oublié son mot de passe.
+function aideMotDePasse() {
+  resetPassword_('nom-utilisateur', 'nouveau-mot-de-passe');
+}
+
+function resetPassword_(username, newPassword) {
+  var name = cleanName_(username);
+  var u = getUser_(name);
+  if (!u) throw new Error('Utilisateur inconnu : ' + name);
+  if (String(newPassword || '').length < 6) throw new Error('Mot de passe trop court (6 caractères minimum).');
+  u.salt = Utilities.getUuid();
+  u.hash = hash_(u.salt, newPassword);
+  putUser_(name, u);
+  CacheService.getScriptCache().remove('fail:' + name);
+  return 'OK : nouveau mot de passe enregistré pour ' + name;
+}
+
+/* ---------- points d'entrée web ---------- */
+
+function doGet(e) {
+  return out_({ app: 'flotte-bf', ok: true, setup: !hasUsers_() });
+}
+
+function doPost(e) {
+  var req;
+  try { req = JSON.parse(e && e.postData && e.postData.contents || ''); }
+  catch (err) { return out_({ ok: false, error: 'bad_request' }); }
+  try { return out_(handle_(req || {})); }
+  catch (err) { return out_({ ok: false, error: 'server', message: String(err && err.message || err) }); }
+}
+
+function handle_(r) {
+  switch (r.action) {
+    case 'ping': return { ok: true, app: 'flotte-bf', setup: !hasUsers_() };
+    case 'setup': return withLock_(function () { return setup_(r); });
+    case 'login': return login_(r);
+    case 'logout': props_().deleteProperty('tok:' + String(r.token || '')); return { ok: true };
+    case 'sync': return withAuth_(r, function (s) { return withLock_(function () { return sync_(r, s); }); });
+    case 'photo': return withAuth_(r, function () { return photo_(r); });
+    case 'changePassword': return withAuth_(r, function (s) { return changePassword_(r, s); });
+    case 'listUsers': return withAdmin_(r, function () { return { ok: true, users: listUsers_() }; });
+    case 'addUser': return withAdmin_(r, function () { return withLock_(function () { return addUser_(r); }); });
+    case 'delUser': return withAdmin_(r, function (s) { return withLock_(function () { return delUser_(r, s); }); });
+  }
+  return { ok: false, error: 'bad_action' };
+}
+
+/* ---------- comptes ---------- */
+
+function props_() { return PropertiesService.getScriptProperties(); }
+function cleanName_(n) { return String(n || '').trim().toLowerCase(); }
+function validName_(n) { return /^[a-z0-9._-]{2,30}$/.test(n); }
+function getUser_(name) { var v = props_().getProperty('user:' + name); return v ? JSON.parse(v) : null; }
+function putUser_(name, u) { props_().setProperty('user:' + name, JSON.stringify(u)); }
+
+function allUsers_() {
+  var all = props_().getProperties(), list = [];
+  for (var k in all) if (k.indexOf('user:') === 0) {
+    var u = JSON.parse(all[k]);
+    list.push({ name: k.slice(5), admin: !!u.admin, created: u.created });
+  }
+  list.sort(function (a, b) { return a.name < b.name ? -1 : 1; });
+  return list;
+}
+function hasUsers_() { return allUsers_().length > 0; }
+function listUsers_() { return allUsers_(); }
+
+function hash_(salt, pw) {
+  var bytes = Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, salt + String(pw), Utilities.Charset.UTF_8);
+  return bytes.map(function (b) { return ('0' + ((b + 256) % 256).toString(16)).slice(-2); }).join('');
+}
+
+function newUser_(name, pw, admin) {
+  var salt = Utilities.getUuid();
+  return { salt: salt, hash: hash_(salt, pw), admin: !!admin, created: Date.now() };
+}
+
+function checkNew_(name, pw) {
+  if (!validName_(name)) return 'bad_user';
+  if (String(pw || '').length < 6) return 'weak_password';
+  return null;
+}
+
+function setup_(r) {
+  if (hasUsers_()) return { ok: false, error: 'already_setup' };
+  var name = cleanName_(r.user), bad = checkNew_(name, r.password);
+  if (bad) return { ok: false, error: bad };
+  putUser_(name, newUser_(name, r.password, true));
+  return Object.assign({ ok: true }, session_(name));
+}
+
+function login_(r) {
+  var name = cleanName_(r.user), cache = CacheService.getScriptCache();
+  var fails = +(cache.get('fail:' + name) || 0);
+  if (fails >= MAX_FAIL) return { ok: false, error: 'blocked' };
+  var u = getUser_(name);
+  if (!u || u.hash !== hash_(u.salt, r.password)) {
+    cache.put('fail:' + name, String(fails + 1), BLOCK_SEC);
+    return { ok: false, error: 'bad_login' };
+  }
+  cache.remove('fail:' + name);
+  return Object.assign({ ok: true }, session_(name));
+}
+
+function session_(name) {
+  var token = (Utilities.getUuid() + Utilities.getUuid()).replace(/-/g, '');
+  props_().setProperty('tok:' + token, JSON.stringify({ user: name, exp: Date.now() + TOKEN_DAYS * 864e5 }));
+  cleanTokens_();
+  var u = getUser_(name);
+  return { token: token, user: name, admin: !!u.admin };
+}
+
+function cleanTokens_() {
+  var all = props_().getProperties(), now = Date.now();
+  for (var k in all) if (k.indexOf('tok:') === 0) {
+    try {
+      var t = JSON.parse(all[k]);
+      if (t.exp < now || !all['user:' + t.user]) props_().deleteProperty(k);
+    } catch (e) { props_().deleteProperty(k); }
+  }
+}
+
+function sessionOf_(token) {
+  if (!token) return null;
+  var v = props_().getProperty('tok:' + token);
+  if (!v) return null;
+  var t = JSON.parse(v), u = getUser_(t.user);
+  if (!u || t.exp < Date.now()) { props_().deleteProperty('tok:' + token); return null; }
+  return { user: t.user, admin: !!u.admin };
+}
+
+function withAuth_(r, fn) {
+  var s = sessionOf_(r.token);
+  if (!s) return { ok: false, error: 'auth' };
+  return fn(s);
+}
+
+function withAdmin_(r, fn) {
+  return withAuth_(r, function (s) { return s.admin ? fn(s) : { ok: false, error: 'forbidden' }; });
+}
+
+function addUser_(r) {
+  var name = cleanName_(r.user), bad = checkNew_(name, r.password);
+  if (bad) return { ok: false, error: bad };
+  if (getUser_(name)) return { ok: false, error: 'exists' };
+  putUser_(name, newUser_(name, r.password, !!r.admin));
+  return { ok: true, users: listUsers_() };
+}
+
+function delUser_(r, s) {
+  var name = cleanName_(r.user), u = getUser_(name);
+  if (!u) return { ok: false, error: 'bad_user' };
+  if (u.admin && allUsers_().filter(function (x) { return x.admin; }).length <= 1) return { ok: false, error: 'last_admin' };
+  props_().deleteProperty('user:' + name);
+  cleanTokens_();
+  return { ok: true, users: listUsers_() };
+}
+
+function changePassword_(r, s) {
+  var u = getUser_(s.user);
+  if (u.hash !== hash_(u.salt, r.old)) return { ok: false, error: 'bad_login' };
+  if (String(r.password || '').length < 6) return { ok: false, error: 'weak_password' };
+  u.salt = Utilities.getUuid();
+  u.hash = hash_(u.salt, r.password);
+  putUser_(s.user, u);
+  return { ok: true };
+}
+
+/* ---------- données ---------- */
+
+function withLock_(fn) {
+  var lock = LockService.getScriptLock();
+  lock.waitLock(30000);
+  try { return fn(); } finally { lock.releaseLock(); }
+}
+
+function folder_() {
+  var id = props_().getProperty('folderId');
+  if (id) { try { return DriveApp.getFolderById(id); } catch (e) {} }
+  var it = DriveApp.getFoldersByName(FOLDER_NAME);
+  var f = it.hasNext() ? it.next() : DriveApp.createFolder(FOLDER_NAME);
+  props_().setProperty('folderId', f.getId());
+  return f;
+}
+
+function photoFolder_() {
+  var id = props_().getProperty('photoFolderId');
+  if (id) { try { return DriveApp.getFolderById(id); } catch (e) {} }
+  var parent = folder_(), it = parent.getFoldersByName(PHOTO_FOLDER);
+  var f = it.hasNext() ? it.next() : parent.createFolder(PHOTO_FOLDER);
+  props_().setProperty('photoFolderId', f.getId());
+  return f;
+}
+
+function blankData_() { return { rev: 0, vehicles: [], costs: [], reminders: [], prices: null }; }
+
+function dataFile_() {
+  var id = props_().getProperty('fileId');
+  if (id) { try { return DriveApp.getFileById(id); } catch (e) {} }
+  var folder = folder_(), it = folder.getFilesByName(FILE_NAME);
+  var f = it.hasNext() ? it.next() : folder.createFile(FILE_NAME, JSON.stringify(blankData_()), 'application/json');
+  props_().setProperty('fileId', f.getId());
+  return f;
+}
+
+function readData_() {
+  try {
+    var d = JSON.parse(dataFile_().getBlob().getDataAsString('UTF-8'));
+    KINDS.forEach(function (k) { d[k] = d[k] || []; });
+    d.rev = d.rev || 0;
+    return d;
+  } catch (e) { return blankData_(); }
+}
+
+function writeData_(d) { dataFile_().setContent(JSON.stringify(d)); }
+
+// Règle de fusion (la même que dans l'application) :
+// le plus grand « u » (date de modification) gagne ; à égalité, la suppression gagne.
+function wins_(a, b) {
+  if (!b) return true;
+  var au = +a.u || 0, bu = +b.u || 0;
+  if (au !== bu) return au > bu;
+  return !!a.del && !b.del;
+}
+
+function savePhoto_(rec) {
+  var m = /^data:(image\/[a-z+]+);base64,(.+)$/.exec(rec.receipt || '');
+  if (!m) return;
+  var ext = m[1] === 'image/png' ? 'png' : 'jpg';
+  var blob = Utilities.newBlob(Utilities.base64Decode(m[2]), m[1], 'recu-' + rec.id + '.' + ext);
+  var file = photoFolder_().createFile(blob);
+  rec.receipt = 'drive:' + file.getId();
+}
+
+function trashPhoto_(rec) {
+  var m = /^drive:(.+)$/.exec(rec && rec.receipt || '');
+  if (m) { try { DriveApp.getFileById(m[1]).setTrashed(true); } catch (e) {} }
+}
+
+function sync_(r, s) {
+  var d = readData_(), changed = false, ch = r.changes || {};
+  KINDS.forEach(function (k) {
+    var list = d[k], idx = {};
+    list.forEach(function (x, i) { idx[x.id] = i; });
+    (ch[k] || []).forEach(function (inc) {
+      if (!inc || !inc.id) return;
+      var i = idx[inc.id], cur = i === undefined ? null : list[i];
+      if (!wins_(inc, cur)) return;
+      var rec = JSON.parse(JSON.stringify(inc));
+      if (rec.del) rec = { id: rec.id, del: 1, u: +rec.u || 0 };
+      if (k === 'costs') {
+        var curDrive = cur && /^drive:/.test(cur.receipt || '');
+        if (rec.del || !rec.receipt) { if (curDrive) trashPhoto_(cur); }
+        else if (/^data:/.test(rec.receipt)) { if (curDrive) trashPhoto_(cur); savePhoto_(rec); }
+        else if (!/^drive:/.test(rec.receipt)) rec.receipt = null;
+      }
+      rec.s = ++d.rev;
+      rec.by = s.user;
+      if (i === undefined) { idx[rec.id] = list.length; list.push(rec); } else list[i] = rec;
+      changed = true;
+    });
+  });
+  if (r.prices && wins_(r.prices, d.prices)) {
+    d.prices = { gasoil: Math.round(+r.prices.gasoil || 0), super: Math.round(+r.prices.super || 0), u: +r.prices.u || 0, s: ++d.rev };
+    changed = true;
+  }
+  var limit = Date.now() - TOMB_DAYS * 864e5;
+  KINDS.forEach(function (k) {
+    var before = d[k].length;
+    d[k] = d[k].filter(function (x) { return !(x.del && x.u < limit); });
+    if (d[k].length !== before) changed = true;
+  });
+  if (changed) writeData_(d);
+  var since = +r.since || 0;
+  if (since > d.rev) since = 0; // fichier recréé : tout renvoyer
+  var outData = { vehicles: [], costs: [], reminders: [], prices: null };
+  // Un appareil qui n'a jamais synchronisé, ou dont les suppressions ont expiré, reçoit tout.
+  KINDS.forEach(function (k) { outData[k] = d[k].filter(function (x) { return x.s > since; }); });
+  if (d.prices && d.prices.s > since) outData.prices = d.prices;
+  return { ok: true, rev: d.rev, data: outData, serverTime: Date.now(), full: since === 0 };
+}
+
+function photo_(r) {
+  var m = /^drive:(.+)$/.exec(String(r.ref || ''));
+  if (!m) return { ok: false, error: 'bad_request' };
+  var file = DriveApp.getFileById(m[1]), ok = false, parents = file.getParents(), pid = photoFolder_().getId();
+  while (parents.hasNext()) if (parents.next().getId() === pid) ok = true;
+  if (!ok) return { ok: false, error: 'forbidden' }; // seulement les photos de reçus
+  var blob = file.getBlob();
+  return { ok: true, data: 'data:' + blob.getContentType() + ';base64,' + Utilities.base64Encode(blob.getBytes()) };
+}
+
+function out_(obj) {
+  return ContentService.createTextOutput(JSON.stringify(obj)).setMimeType(ContentService.MimeType.JSON);
+}
+</script><!--GS-END-->
+
+<script>
+const KEY='flotte-bf-v1';
+/* ---------- vertalingen ---------- */
+const T={
+fr:{
+  brand:'Coûts <span>Flotte</span>',navOverview:'Tableau de bord',navCosts:'Dépenses',navVehicles:'Véhicules',navReminders:'Échéances',navData:'Paramètres',
+  year:'Année',noData:'Aucune donnée. Ajoutez des véhicules ou chargez l\'exemple dans Paramètres.',
+  statTotal:'Coût total',statFixed:'Charges fixes',statFuel:'Carburant',statMaint:'Entretien & réparations',statPerKm:'Coût moyen / km',statRem:'Échéances ≤ 30 jours',
+  perVehicle:'Coûts par véhicule',thPlate:'Immatriculation',thVehicle:'Véhicule',thDriver:'Chauffeur',thKm:'Km parcourus',thVar:'Dépenses',thFixed:'Charges fixes',thTotal:'Total',thPerKm:'FCFA / km',thCons:'L / 100 km',
+  vehNote:'Total = dépenses + charges fixes (crédit, salaire, assurance, TVM, carte de transport). En rouge : le coût par km le plus élevé.',
+  byCat:'Par catégorie',byMonth:'Par mois (dépenses)',noCosts:'Aucune dépense en',
+  addCost:'Ajouter une dépense',date:'Date',vehicle:'Véhicule',category:'Catégorie',amount:'Montant (FCFA)',liters:'Litres',odo:'Kilométrage',note:'Description',notePh:'ex. Total Ouaga 2000',receipt:'Reçu (photo)',save:'Enregistrer',
+  allCosts:'Toutes les dépenses',allVeh:'Tous les véhicules',allCats:'Toutes catégories',export:'Export Excel (CSV)',thBon:'Reçu',view:'Voir',del:'Supprimer',total:'Total',lines:'lignes',last200:'200 dernières affichées',
+  fuelHint:'Saisissez les litres : le montant est calculé avec le prix à la pompe ({p} FCFA/L).',
+  addVeh:'Ajouter un véhicule',editVeh:'Modifier le véhicule',plate:'Immatriculation',platePh:'11 KM 4521',model:'Marque / modèle',modelPh:'Renault Kerax',kind:'Type',fuelType:'Carburant',driver:'Chauffeur',
+  lease:'Crédit / leasing par mois',salary:'Salaire chauffeur par mois',insurance:'Assurance par an',tvm:'TVM par an',transport:'Carte de transport par an',cancel:'Annuler',
+  fixedNote:'Les montants annuels sont répartis sur 12 mois. La visite technique se saisit comme dépense, avec une échéance.',
+  fixedPm:'Charges fixes / mois',edit:'Modifier',noVeh:'Aucun véhicule',
+  addRem:'Ajouter une échéance',type:'Type',status:'Statut',late:'jours de retard',inDays:'dans {n} jours',done:'Fait',noRem:'Aucune échéance',
+  pricesTitle:'Prix à la pompe',priceGasoil:'Gasoil (FCFA/L)',priceSuper:'Super 91 (FCFA/L)',priceNote:'Prix fixés par l\'État (SONABHY). Gasoil 750 FCFA depuis le 10 août 2026. Vérifiez et modifiez si le prix change.',
+  demoTitle:'Données d\'exemple',demoText:'Chargez une flotte fictive pour découvrir l\'outil. Cela remplace toutes les données actuelles.',demoBtn:'Charger l\'exemple',
+  backupTitle:'Sauvegarde',backupText:'Faites une sauvegarde régulièrement. Sans synchronisation, les données restent seulement sur cet appareil.',backupDl:'Télécharger la sauvegarde',restore:'Restaurer',wipe:'Tout effacer',
+  needVeh:'Ajoutez d\'abord un véhicule.',saveFail:'L\'enregistrement a échoué. Il y a peut-être trop de photos de reçus.',badBackup:'Ce fichier n\'est pas une sauvegarde valide.',
+  askRestore:'Remplacer les données actuelles par cette sauvegarde ?',askWipe:'Tout effacer ? Cette action est définitive.',askDemo:'Remplacer les données actuelles par l\'exemple ?',
+  askDelCost:'Supprimer cette dépense ?',askDelVeh:'Supprimer ce véhicule{n} ?',withLines:' et ses {n} dépenses',
+  replace:'Remplacer',ok:'OK',close:'Fermer',copy:'Copier',copied:'Copié',dlHint:'Le téléchargement ne démarre pas (par exemple sur téléphone) ? Copiez le texte ci-dessous et collez-le dans Excel ou un fichier.',
+  savedPrices:'Prix enregistrés.',months:['janv','févr','mars','avr','mai','juin','juil','août','sept','oct','nov','déc'],installTitle:"Installer l'application",installBtn:'Installer sur ce téléphone',installHint:'Fonctionne aussi sans internet. Avec la synchronisation, les changements partent dès que internet revient.',installed:'Application installée.',offlineReady:'Prête hors ligne.',
+  locale:'fr-FR',
+  csv:['Date','Immatriculation','Véhicule','Catégorie','Description','Litres','Kilométrage','Montant FCFA']
+},
+nl:{
+  brand:'Vloot<span>kosten</span>',navOverview:'Overzicht',navCosts:'Kosten',navVehicles:'Voertuigen',navReminders:'Herinneringen',navData:'Instellingen',
+  year:'Jaar',noData:'Nog geen gegevens. Voeg voertuigen toe of laad het voorbeeld via Instellingen.',
+  statTotal:'Totale kosten',statFixed:'Vaste kosten',statFuel:'Brandstof',statMaint:'Onderhoud & reparatie',statPerKm:'Gem. kosten per km',statRem:'Herinneringen ≤ 30 dagen',
+  perVehicle:'Kosten per voertuig',thPlate:'Kenteken',thVehicle:'Voertuig',thDriver:'Chauffeur',thKm:'Km gereden',thVar:'Losse kosten',thFixed:'Vaste kosten',thTotal:'Totaal',thPerKm:'FCFA / km',thCons:'L / 100 km',
+  vehNote:'Totaal = losse kosten + vaste kosten (lening, loon, verzekering, TVM, vervoersvergunning). Rood = hoogste kosten per km.',
+  byCat:'Per categorie',byMonth:'Per maand (losse kosten)',noCosts:'Geen kosten in',
+  addCost:'Kosten toevoegen',date:'Datum',vehicle:'Voertuig',category:'Categorie',amount:'Bedrag (FCFA)',liters:'Liters',odo:'Km-stand',note:'Omschrijving',notePh:'bijv. Total Ouaga 2000',receipt:'Bon (foto)',save:'Opslaan',
+  allCosts:'Alle kosten',allVeh:'Alle voertuigen',allCats:'Alle categorieën',export:'Export Excel (CSV)',thBon:'Bon',view:'Bekijk',del:'Verwijder',total:'Totaal',lines:'regels',last200:'laatste 200 getoond',
+  fuelHint:'Vul de liters in: het bedrag wordt berekend met de pompprijs ({p} FCFA/L).',
+  addVeh:'Voertuig toevoegen',editVeh:'Voertuig bewerken',plate:'Kenteken',platePh:'11 KM 4521',model:'Merk / model',modelPh:'Renault Kerax',kind:'Soort',fuelType:'Brandstof',driver:'Chauffeur',
+  lease:'Lening / lease per maand',salary:'Loon chauffeur per maand',insurance:'Verzekering per jaar',tvm:'TVM (wegenbelasting) per jaar',transport:'Vervoersvergunning per jaar',cancel:'Annuleren',
+  fixedNote:'Jaarbedragen worden over 12 maanden verdeeld. De technische keuring (visite technique) voer je in als kosten, met een herinnering.',
+  fixedPm:'Vaste kosten p/m',edit:'Bewerken',noVeh:'Nog geen voertuigen',
+  addRem:'Herinnering toevoegen',type:'Soort',status:'Status',late:'dagen te laat',inDays:'over {n} dagen',done:'Afgehandeld',noRem:'Geen herinneringen',
+  pricesTitle:'Pompprijzen',priceGasoil:'Gasoil / diesel (FCFA/L)',priceSuper:'Super 91 / benzine (FCFA/L)',priceNote:'Prijzen worden door de staat vastgesteld (SONABHY). Diesel 750 FCFA sinds 10 augustus 2026. Controleer en pas aan als de prijs verandert.',
+  demoTitle:'Voorbeeldgegevens',demoText:'Laad een verzonnen vloot om het prototype te bekijken. Dit vervangt alle huidige gegevens.',demoBtn:'Voorbeeld laden',
+  backupTitle:'Back-up',backupText:'Maak regelmatig een back-up. Zonder synchronisatie staan de gegevens alleen op dit toestel.',backupDl:'Back-up downloaden',restore:'Back-up terugzetten',wipe:'Alles wissen',
+  needVeh:'Voeg eerst een voertuig toe.',saveFail:'Opslaan lukte niet. Mogelijk zijn er te veel bonfoto\'s opgeslagen.',badBackup:'Dit is geen geldige back-up.',
+  askRestore:'Huidige gegevens vervangen door deze back-up?',askWipe:'Alles wissen? Dit kan niet ongedaan worden.',askDemo:'Huidige gegevens vervangen door het voorbeeld?',
+  askDelCost:'Deze kostenregel verwijderen?',askDelVeh:'Voertuig verwijderen{n}?',withLines:' samen met {n} kostenregels',
+  replace:'Vervangen',ok:'OK',close:'Sluiten',copy:'Kopiëren',copied:'Gekopieerd',dlHint:'Start de download niet (bijvoorbeeld op de telefoon)? Kopieer dan de tekst hieronder en plak die in Excel of een bestand.',
+  savedPrices:'Prijzen opgeslagen.',months:['jan','feb','mrt','apr','mei','jun','jul','aug','sep','okt','nov','dec'],installTitle:'App installeren',installBtn:'Installeren op deze telefoon',installHint:'Werkt ook zonder internet. Met synchronisatie gaan wijzigingen weg zodra er weer internet is.',installed:'App geïnstalleerd.',offlineReady:'Klaar voor offline gebruik.',
+  locale:'nl-NL',
+  csv:['Datum','Kenteken','Voertuig','Categorie','Omschrijving','Liters','Km-stand','Bedrag FCFA']
+}};
+/* ---------- teksten synchronisatie, assistent en inloggen ---------- */
+Object.assign(T.fr,{
+  syncTitle:'Synchronisation',st_off:'non connecté',st_ok:'synchronisé',st_busy:'synchronisation…',st_offline:'hors ligne (sera synchronisé plus tard)',st_auth:'erreur (reconnectez-vous)',st_error:'erreur (nouvel essai automatique)',
+  syncOffText:'Cet appareil n\'est pas relié à une flotte partagée. Les données restent seulement ici. Utilisez l\'assistant pour relier l\'appareil.',
+  syncOnText:'Les changements sont envoyés automatiquement : après chaque modification, au démarrage, chaque minute et quand internet revient. Sans internet, l\'application continue de marcher.',
+  syncAuthText:'La connexion a expiré. Reconnectez-vous.',
+  syncUser:'Connecté :',adminTag:'gestionnaire',syncLast:'dernière synchronisation :',syncNever:'jamais',
+  syncNow:'Synchroniser maintenant',logout:'Se déconnecter',chgPw:'Changer mot de passe',manageUsers:'Gérer les utilisateurs',wizBtn:'Assistant de configuration',
+  loginTitle:'Connexion',loginText:'Connectez-vous pour voir la flotte partagée.',username:'Nom d\'utilisateur',password:'Mot de passe',password2:'Répéter le mot de passe',loginBtn:'Se connecter',
+  changeServer:'Changer de serveur',askChangeServer:'Détacher cet appareil de cette flotte ? Les données restent sur cet appareil.',askLogout:'Se déconnecter ? Les données restent sur cet appareil.',
+  err_bad_login:'Nom d\'utilisateur ou mot de passe incorrect.',err_blocked:'Trop d\'essais. Réessayez dans 10 minutes.',err_weak_password:'Mot de passe trop court (6 caractères minimum).',
+  err_bad_user:'Nom d\'utilisateur : 2 à 30 lettres ou chiffres, sans espace ni accent.',err_exists:'Ce nom existe déjà.',err_last_admin:'Impossible : il faut garder au moins un gestionnaire.',
+  err_already_setup:'Ce script a déjà un gestionnaire. Choisissez « Je rejoins une flotte existante » et connectez-vous.',err_forbidden:'Réservé au gestionnaire.',err_auth:'La connexion a expiré. Reconnectez-vous.',
+  err_net:'Pas de contact avec le serveur. Vérifiez internet et le lien.',err_server:'Erreur du serveur :',err_toobig:'Trop de données à envoyer en une fois (photos de reçus). Réessayez plus tard ou supprimez quelques photos.',
+  err_badurl:'Ce lien ne convient pas. Il doit commencer par https://script.google.com/ et finir par /exec.',err_notflotte:'Ce lien répond, mais ce n\'est pas le script Flotte BF. Vérifiez le déploiement (Application Web, accès : Tout le monde).',
+  pwMismatch:'Les deux mots de passe ne sont pas pareils.',pwChanged:'Mot de passe changé.',oldPw:'Mot de passe actuel',newPw:'Nouveau mot de passe',
+  wTitle:'Bienvenue dans Flotte BF',wIntro:'Comment voulez-vous utiliser l\'application ? Vous pourrez changer plus tard dans Paramètres.',
+  wA:'Je suis le gestionnaire : première installation',wAd:'Vous créez la flotte partagée avec votre compte Google. Une seule fois, environ 10 minutes. Plus facile sur un ordinateur.',
+  wB:'Je rejoins une flotte existante',wBd:'Le gestionnaire vous a envoyé une invitation et vous a donné un mot de passe.',
+  wC:'Utiliser sans synchronisation (seulement cet appareil)',wCd:'Rien n\'est partagé. Vous pourrez relier l\'appareil plus tard.',
+  back:'Retour',next:'Suivant',finish:'Terminer',stepOf:'Étape {n} sur {t}',openLink:'Ouvrir',linkHint:'Le lien ne s\'ouvre pas ? Appuyez sur Copier et collez-le dans votre navigateur (Chrome).',
+  a1Title:'Ouvrir Google Apps Script',a1Text:'<ol><li>Connectez-vous à <b>votre</b> compte Google (le même que Gmail).</li><li>Ouvrez le lien ci-dessous. Un projet vide s\'ouvre avec un peu de code.</li><li>Gardez cette page de l\'application ouverte à côté.</li></ol>',
+  a2Title:'Copier le code',a2Text:'<ol><li>Appuyez sur <b>Copier le code</b>.</li><li>Dans l\'éditeur Google, sélectionnez tout le texte (<b>Ctrl+A</b>) et collez (<b>Ctrl+V</b>) : l\'ancien code est remplacé.</li><li>Enregistrez avec <b>Ctrl+S</b> (ou l\'icône disquette).</li><li>En haut, cliquez sur « Projet sans titre » et nommez-le <b>Flotte BF</b>.</li></ol>',
+  copyCode:'Copier le code',codeCopied:'Code copié. Collez-le dans l\'éditeur Google.',
+  a3Title:'Déployer comme application Web',a3Text:'<ol><li>En haut à droite : <b>Déployer</b> › <b>Nouveau déploiement</b>.</li><li>Cliquez sur la roue dentée ⚙ (« Sélectionner le type ») › <b>Application Web</b>.</li><li><b>Exécuter en tant que : Moi</b>.</li><li><b>Qui a accès : Tout le monde</b>.</li><li>Cliquez sur <b>Déployer</b>, puis <b>Autoriser l\'accès</b> et choisissez votre compte.</li><li>Google écrit « Google n\'a pas validé cette application » : cliquez sur <b>Paramètres avancés</b> › <b>Accéder à Flotte BF (non sécurisé)</b> › <b>Autoriser</b>. C\'est normal : c\'est votre propre script, dans votre propre compte. Il crée seulement le dossier « Flotte BF » dans votre Google Drive.</li><li>Copiez l\'<b>URL de l\'application Web</b>. Elle finit par <b>/exec</b>.</li></ol>',
+  a3Note:'Plus tard, si vous changez le code : Déployer › Gérer les déploiements › crayon › Version : Nouvelle version. Ainsi le lien reste le même.',
+  a4Title:'Coller le lien',a4Text:'Collez ici l\'URL de l\'application Web. L\'application vérifie qu\'elle répond.',urlLabel:'Lien du script (finit par /exec)',testBtn:'Vérifier le lien',urlOk:'Le lien fonctionne.',checking:'Vérification…',
+  a5Title:'Votre compte gestionnaire',a5Text:'Choisissez un nom d\'utilisateur et un mot de passe (6 caractères minimum). Notez-les bien : il n\'y a pas de récupération par e-mail.',
+  dataChoice:'Données déjà sur cet appareil :',keepData:'Les garder et les ajouter à la flotte',emptyData:'Commencer vide sur cet appareil (les données d\'exemple sont effacées)',createBtn:'Créer le compte',
+  a6Title:'Ajouter votre associé',a6Text:'Créez un compte pour lui, puis envoyez l\'invitation par WhatsApp. Donnez le mot de passe à part : en personne ou par téléphone.',
+  usersTitle:'Utilisateurs',addUserBtn:'Ajouter',copyInvite:'Copier l\'invitation',askDelUser:'Supprimer l\'utilisateur {n} ?',userAdded:'Compte créé. Copiez l\'invitation et envoyez-la.',
+  inviteText:'Flotte BF – invitation\n1. Installez l\'application Flotte BF.\n2. Choisissez « Je rejoins une flotte existante ».\n3. Collez ce message.\nLien : {url}\nUtilisateur : {user}\nLe mot de passe vous est donné à part.',
+  bTitle:'Rejoindre une flotte',bText:'Collez l\'invitation reçue (ou seulement le lien), puis votre nom d\'utilisateur et votre mot de passe.',inviteLabel:'Invitation ou lien',joinBtn:'Rejoindre la flotte',
+  doneTitle:'C\'est prêt !',doneText:'La synchronisation marche. Le point en haut montre l\'état : vert = synchronisé. Le guide explique tout le reste.',
+  photoLoading:'Chargement de la photo…',photoFail:'La photo n\'a pas pu être chargée. Vérifiez internet.'
+});
+Object.assign(T.nl,{
+  syncTitle:'Synchronisatie',st_off:'niet verbonden',st_ok:'gesynchroniseerd',st_busy:'synchroniseren…',st_offline:'offline (wordt later gesynchroniseerd)',st_auth:'fout (log opnieuw in)',st_error:'fout (probeert het vanzelf opnieuw)',
+  syncOffText:'Dit toestel is niet gekoppeld aan een gedeelde vloot. De gegevens blijven alleen hier. Gebruik de assistent om het toestel te koppelen.',
+  syncOnText:'Wijzigingen gaan automatisch weg: na elke wijziging, bij het starten, elke minuut en zodra er weer internet is. Zonder internet blijft de app gewoon werken.',
+  syncAuthText:'De inlog is verlopen. Log opnieuw in.',
+  syncUser:'Ingelogd:',adminTag:'beheerder',syncLast:'laatste synchronisatie:',syncNever:'nog nooit',
+  syncNow:'Nu synchroniseren',logout:'Uitloggen',chgPw:'Wachtwoord wijzigen',manageUsers:'Gebruikers beheren',wizBtn:'Installatie-assistent',
+  loginTitle:'Inloggen',loginText:'Log in om de gedeelde vloot te zien.',username:'Gebruikersnaam',password:'Wachtwoord',password2:'Wachtwoord herhalen',loginBtn:'Inloggen',
+  changeServer:'Andere server kiezen',askChangeServer:'Dit toestel loskoppelen van deze vloot? De gegevens blijven op dit toestel.',askLogout:'Uitloggen? De gegevens blijven op dit toestel.',
+  err_bad_login:'Gebruikersnaam of wachtwoord klopt niet.',err_blocked:'Te veel pogingen. Probeer het over 10 minuten opnieuw.',err_weak_password:'Wachtwoord te kort (minimaal 6 tekens).',
+  err_bad_user:'Gebruikersnaam: 2 tot 30 letters of cijfers, zonder spaties of accenten.',err_exists:'Deze naam bestaat al.',err_last_admin:'Kan niet: er moet minstens één beheerder blijven.',
+  err_already_setup:'Dit script heeft al een beheerder. Kies "Ik doe mee met een bestaande vloot" en log in.',err_forbidden:'Alleen voor de beheerder.',err_auth:'De inlog is verlopen. Log opnieuw in.',
+  err_net:'Geen contact met de server. Controleer internet en de link.',err_server:'Serverfout:',err_toobig:'Te veel gegevens in één keer (bonfoto\'s). Probeer later opnieuw of verwijder een paar foto\'s.',
+  err_badurl:'Deze link klopt niet. Hij moet beginnen met https://script.google.com/ en eindigen op /exec.',err_notflotte:'Deze link werkt, maar het is niet het Flotte BF-script. Controleer de implementatie (Web-app, toegang: Iedereen).',
+  pwMismatch:'De twee wachtwoorden zijn niet gelijk.',pwChanged:'Wachtwoord gewijzigd.',oldPw:'Huidig wachtwoord',newPw:'Nieuw wachtwoord',
+  wTitle:'Welkom bij Flotte BF',wIntro:'Hoe wil je de app gebruiken? Je kunt dit later wijzigen in Instellingen.',
+  wA:'Ik ben de beheerder: eerste installatie',wAd:'Je maakt de gedeelde vloot met je Google-account. Eén keer, ongeveer 10 minuten. Makkelijker op een computer.',
+  wB:'Ik doe mee met een bestaande vloot',wBd:'De beheerder heeft je een uitnodiging gestuurd en een wachtwoord gegeven.',
+  wC:'Gebruiken zonder synchronisatie (alleen dit toestel)',wCd:'Er wordt niets gedeeld. Je kunt het toestel later koppelen.',
+  back:'Terug',next:'Volgende',finish:'Klaar',stepOf:'Stap {n} van {t}',openLink:'Openen',linkHint:'Gaat de link niet open? Druk op Kopiëren en plak hem in je browser (Chrome).',
+  a1Title:'Google Apps Script openen',a1Text:'<ol><li>Log in op <b>je eigen</b> Google-account (hetzelfde als Gmail).</li><li>Open de link hieronder. Er opent een leeg project met een beetje code.</li><li>Houd deze pagina van de app ernaast open.</li></ol>',
+  a2Title:'De code kopiëren',a2Text:'<ol><li>Druk op <b>Code kopiëren</b>.</li><li>Selecteer in de Google-editor alle tekst (<b>Ctrl+A</b>) en plak (<b>Ctrl+V</b>): de oude code wordt vervangen.</li><li>Sla op met <b>Ctrl+S</b> (of het diskette-icoon).</li><li>Klik bovenaan op "Naamloos project" en noem het <b>Flotte BF</b>.</li></ol>',
+  copyCode:'Code kopiëren',codeCopied:'Code gekopieerd. Plak hem in de Google-editor.',
+  a3Title:'Uitrollen als web-app',a3Text:'<ol><li>Rechtsboven: <b>Implementeren</b> › <b>Nieuwe implementatie</b>.</li><li>Klik op het tandwiel ⚙ ("Type selecteren") › <b>Web-app</b>.</li><li><b>Uitvoeren als: Ik</b>.</li><li><b>Wie heeft toegang: Iedereen</b>.</li><li>Klik op <b>Implementeren</b>, dan <b>Toegang autoriseren</b> en kies je account.</li><li>Google meldt dat de app niet geverifieerd is: klik op <b>Geavanceerd</b> › <b>Ga naar Flotte BF (onveilig)</b> › <b>Toestaan</b>. Dat is normaal: het is je eigen script in je eigen account. Het maakt alleen de map "Flotte BF" in je Google Drive.</li><li>Kopieer de <b>URL van de web-app</b>. Die eindigt op <b>/exec</b>.</li></ol><p class="tag">Staat Google bij jou in het Frans of Engels, dan heten de knoppen anders (Déployer / Deploy).</p>',
+  a3Note:'Pas je later de code aan: Implementeren › Implementaties beheren › potlood › Versie: Nieuwe versie. Dan blijft de link hetzelfde.',
+  a4Title:'Link plakken',a4Text:'Plak hier de URL van de web-app. De app controleert of hij antwoordt.',urlLabel:'Link van het script (eindigt op /exec)',testBtn:'Link controleren',urlOk:'De link werkt.',checking:'Controleren…',
+  a5Title:'Je beheerdersaccount',a5Text:'Kies een gebruikersnaam en een wachtwoord (minimaal 6 tekens). Schrijf ze goed op: herstellen via e-mail kan niet.',
+  dataChoice:'Gegevens die al op dit toestel staan:',keepData:'Houden en toevoegen aan de vloot',emptyData:'Leeg beginnen op dit toestel (de voorbeeldgegevens worden gewist)',createBtn:'Account maken',
+  a6Title:'Je partner toevoegen',a6Text:'Maak een account voor hem en stuur de uitnodiging via WhatsApp. Geef het wachtwoord apart: persoonlijk of telefonisch.',
+  usersTitle:'Gebruikers',addUserBtn:'Toevoegen',copyInvite:'Uitnodiging kopiëren',askDelUser:'Gebruiker {n} verwijderen?',userAdded:'Account gemaakt. Kopieer de uitnodiging en stuur hem door.',
+  inviteText:'Flotte BF – uitnodiging\n1. Installeer de app Flotte BF.\n2. Kies "Ik doe mee met een bestaande vloot".\n3. Plak dit bericht.\nLink: {url}\nGebruiker: {user}\nHet wachtwoord krijg je apart.',
+  bTitle:'Meedoen met een vloot',bText:'Plak de uitnodiging (of alleen de link), dan je gebruikersnaam en wachtwoord.',inviteLabel:'Uitnodiging of link',joinBtn:'Meedoen met de vloot',
+  doneTitle:'Klaar!',doneText:'De synchronisatie werkt. Het bolletje bovenaan toont de stand: groen = gesynchroniseerd. De handleiding legt de rest uit.',
+  photoLoading:'Foto laden…',photoFail:'De foto kon niet worden geladen. Controleer internet.'
+});
+const CATS={
+  fuel:{c:'#ea580c',fr:'Carburant',nl:'Brandstof'},
+  maint:{c:'#15803d',fr:'Vidange / entretien',nl:'Olie / onderhoud'},
+  repair:{c:'#b91c1c',fr:'Réparation',nl:'Reparatie'},
+  tyres:{c:'#7c3aed',fr:'Pneus',nl:'Banden'},
+  toll:{c:'#0891b2',fr:'Péage',nl:'Tol (péage)'},
+  weigh:{c:'#0d9488',fr:'Pesage',nl:'Weegbrug (pesage)'},
+  road:{c:'#a16207',fr:'Frais de route',nl:'Onkosten onderweg'},
+  mission:{c:'#db2777',fr:'Frais de mission chauffeur',nl:'Reisgeld chauffeur'},
+  docs:{c:'#4f46e5',fr:'Visite technique & documents',nl:'Keuring & papieren'},
+  parking:{c:'#64748b',fr:'Parking / gardiennage',nl:'Parkeren / bewaking'},
+  fine:{c:'#d97706',fr:'Amende',nl:'Boete'},
+  damage:{c:'#be123c',fr:'Sinistre / accident',nl:'Schade / ongeluk'},
+  wash:{c:'#38bdf8',fr:'Lavage',nl:'Wassen'},
+  other:{c:'#94a3b8',fr:'Divers',nl:'Overig'}
+};
+const KINDS={truck:{fr:'Camion',nl:'Vrachtwagen'},tractor:{fr:'Tracteur + semi-remorque',nl:'Trekker + oplegger'},pickup:{fr:'Pick-up',nl:'Pick-up'},car:{fr:'Voiture',nl:'Personenauto'},minibus:{fr:'Minibus',nl:'Minibus'},trailer:{fr:'Remorque',nl:'Aanhanger'}};
+const FUELS={gasoil:{fr:'Gasoil',nl:'Diesel (gasoil)'},super:{fr:'Super 91',nl:'Benzine (super)'}};
+const REMS={vt:{fr:'Visite technique',nl:'Technische keuring'},ins:{fr:'Assurance',nl:'Verzekering'},tvm:{fr:'TVM',nl:'TVM (wegenbelasting)'},transport:{fr:'Carte de transport',nl:'Vervoersvergunning'},cg:{fr:'Carte grise',nl:'Kentekenbewijs'},oil:{fr:'Vidange',nl:'Olie verversen'},tyres:{fr:'Pneus',nl:'Banden'},other:{fr:'Autre',nl:'Overig'}};
+
+let lang='fr';try{lang=localStorage.getItem(KEY+'-lang')||'fr'}catch(e){}
+const t=(k,v={})=>{let s=(T[lang][k]??k);if(typeof s==='string')for(const x in v)s=s.replace('{'+x+'}',v[x]);return s};
+const L=o=>o?o[lang]:'?';
+
+let db=load();
+function blank(){return{vehicles:[],costs:[],reminders:[],prices:{gasoil:750,super:850},gone:[]}}
+function load(){try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&s.vehicles){s.prices=s.prices||{gasoil:750,super:850};s.gone=s.gone||[];return s}}catch(e){}return blank()}
+function saveLocal(){db.gone=(db.gone||[]).filter(g=>g.u>Date.now()-180*864e5);try{localStorage.setItem(KEY,JSON.stringify(db))}catch(e){notify(t('saveFail'))}}
+function save(){saveLocal();scheduleSync()}
+const uid=()=>Math.random().toString(36).slice(2,10);
+const fcfa=n=>Math.round(n||0).toLocaleString(t('locale'))+' FCFA';
+const num=(n,d=0)=>(n||0).toLocaleString(t('locale'),{minimumFractionDigits:d,maximumFractionDigits:d});
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const $=s=>document.querySelector(s);
+const veh=id=>db.vehicles.find(v=>v.id===id);
+const today=()=>new Date().toISOString().slice(0,10);
+const fixedPM=v=>(+v.lease||0)+(+v.salary||0)+((+v.insurance||0)+(+v.tvm||0)+(+v.transport||0))/12;
+const fmtDate=d=>d?d.split('-').reverse().join(lang==='fr'?'/':'-'):'';
+const opts=(obj,sel)=>Object.entries(obj).map(([k,o])=>`<option value="${k}" ${k===sel?'selected':''}>${esc(L(o))}</option>`).join('');
+
+/* ---------- venster ---------- */
+function modal(html,buttons){return new Promise(res=>{
+  $('#mBody').innerHTML=html;const b=$('#mBtns');b.innerHTML='';
+  buttons.forEach(([txt,cls,val])=>{const x=document.createElement('button');x.className='btn '+(cls||'');x.textContent=txt;x.onclick=()=>{$('#modal').hidden=true;res(val)};b.appendChild(x)});
+  $('#modal').hidden=false;
+})}
+const ask=(msg,ok)=>modal(`<p>${esc(msg)}</p>`,[[t('cancel'),'',false],[ok||t('ok'),'pri',true]]);
+const notify=msg=>modal(`<p>${esc(msg)}</p>`,[[t('ok'),'pri',true]]);
+function toast(msg){const d=document.createElement('div');d.className='toast';d.textContent=msg;document.body.appendChild(d);setTimeout(()=>d.remove(),3500)}
+
+/* ---------- taal ---------- */
+function applyLang(){
+  document.documentElement.lang=lang;
+  document.querySelectorAll('[data-i18n]').forEach(e=>e.textContent=t(e.dataset.i18n));
+  document.querySelectorAll('[data-i18n-html]').forEach(e=>e.innerHTML=t(e.dataset.i18nHtml));
+  document.querySelectorAll('[data-i18n-ph]').forEach(e=>e.placeholder=t(e.dataset.i18nPh));
+  document.querySelectorAll('.lang button').forEach(b=>b.classList.toggle('on',b.dataset.lang===lang));
+  const keep=id=>$(id).value;
+  const ck=keep('#c-cat'),vk=keep('#v-kind'),vf=keep('#v-fuel'),rt=keep('#r-type'),fc=keep('#fCat');
+  $('#c-cat').innerHTML=opts(CATS,ck||'fuel');
+  $('#v-kind').innerHTML=opts(KINDS,vk||'truck');
+  $('#v-fuel').innerHTML=opts(FUELS,vf||'gasoil');
+  $('#r-type').innerHTML=opts(REMS,rt||'vt');
+  $('#fCat').innerHTML=`<option value="">${esc(t('allCats'))}</option>`+opts(CATS,fc);
+  $('#vehFormTitle').textContent=$('#v-id').value?t('editVeh'):t('addVeh');
+  render();
+}
+document.querySelectorAll('.lang button').forEach(b=>b.onclick=()=>setLang(b.dataset.lang));
+function setLang(l){lang=l;try{localStorage.setItem(KEY+'-lang',lang)}catch(e){}applyLang();setSyncState(syncState);if(!$('#ov').hidden&&ovRender)ovRender()}
+
+/* ---------- navigatie ---------- */
+document.querySelectorAll('nav button.tab').forEach(b=>b.onclick=()=>show(b.dataset.tab));
+function show(tab){
+  document.querySelectorAll('nav button.tab').forEach(b=>b.classList.toggle('active',b.dataset.tab===tab));
+  document.querySelectorAll('main>section').forEach(s=>s.classList.toggle('hide',s.id!=='tab-'+tab));
+  render();
+}
+
+/* ---------- overzicht ---------- */
+function monthsInYear(y){const n=new Date();if(y<n.getFullYear())return 12;if(y>n.getFullYear())return 0;return n.getMonth()+1}
+function renderDashboard(){
+  const years=new Set([new Date().getFullYear()]);db.costs.forEach(c=>years.add(+c.date.slice(0,4)));
+  const ys=$('#yearSel'),cur=+ys.value||new Date().getFullYear();
+  ys.innerHTML=[...years].sort((a,b)=>b-a).map(y=>`<option ${y===cur?'selected':''}>${y}</option>`).join('');
+  const y=+ys.value;
+  $('#noData').classList.toggle('hide',db.vehicles.length>0);
+  const costs=db.costs.filter(c=>+c.date.slice(0,4)===y);
+  const months=monthsInYear(y);
+  const rows=db.vehicles.map(v=>{
+    const vc=costs.filter(c=>c.vehicleId===v.id);
+    const variable=vc.reduce((s,c)=>s+ +c.amount,0);
+    const fixed=fixedPM(v)*months;
+    const kms=vc.filter(c=>+c.km>0).map(c=>+c.km);
+    const km=kms.length>1?Math.max(...kms)-Math.min(...kms):0;
+    const liters=vc.reduce((s,c)=>s+(+c.liters||0),0);
+    const total=variable+fixed;
+    return{v,variable,fixed,total,km,perKm:km?total/km:0,cons:km&&liters?liters/km*100:0};
+  }).sort((a,b)=>b.total-a.total);
+  const tVar=rows.reduce((s,r)=>s+r.variable,0),tFix=rows.reduce((s,r)=>s+r.fixed,0),tKm=rows.reduce((s,r)=>s+r.km,0);
+  const sum=keys=>costs.filter(c=>keys.includes(c.cat)).reduce((s,c)=>s+ +c.amount,0);
+  const soon=db.reminders.filter(r=>daysUntil(r.date)<=30).length;
+  $('#stats').innerHTML=[
+    [t('statTotal')+' '+y,fcfa(tVar+tFix)],[t('statFixed'),fcfa(tFix)],[t('statFuel'),fcfa(sum(['fuel']))],
+    [t('statMaint'),fcfa(sum(['maint','repair','tyres']))],[t('statPerKm'),tKm?fcfa((tVar+tFix)/tKm):'–'],[t('statRem'),soon]
+  ].map(([l,v])=>`<div class="card stat" style="margin:0"><div class="lbl">${esc(l)}</div><div class="val">${v}</div></div>`).join('');
+  const maxPerKm=Math.max(0,...rows.map(r=>r.perKm));
+  $('#vehTable').innerHTML=`<tr><th>${t('thPlate')}</th><th>${t('thVehicle')}</th><th>${t('thDriver')}</th><th class="num">${t('thKm')}</th><th class="num">${t('thVar')}</th><th class="num">${t('thFixed')}</th><th class="num">${t('thTotal')}</th><th class="num">${t('thPerKm')}</th><th class="num">${t('thCons')}</th></tr>`+
+    (rows.length?rows.map(r=>`<tr class="${r.perKm&&r.perKm===maxPerKm&&rows.length>1?'hl':''}"><td><b>${esc(r.v.plate)}</b></td><td>${esc(r.v.name)} <span class="tag">${esc(L(KINDS[r.v.kind]))}</span></td><td>${esc(r.v.driver)}</td><td class="num">${num(r.km)}</td><td class="num">${fcfa(r.variable)}</td><td class="num">${fcfa(r.fixed)}</td><td class="num"><b>${fcfa(r.total)}</b></td><td class="num">${r.perKm?num(r.perKm):'–'}</td><td class="num">${r.cons?num(r.cons,1):'–'}</td></tr>`).join('')
+    :`<tr><td colspan="9" class="empty">${t('noVeh')}</td></tr>`);
+  const byCat={};costs.forEach(c=>byCat[c.cat]=(byCat[c.cat]||0)+ +c.amount);
+  const catArr=Object.entries(byCat).sort((a,b)=>b[1]-a[1]);const cMax=Math.max(1,...catArr.map(x=>x[1]));
+  $('#catBars').innerHTML=catArr.length?catArr.map(([k,v])=>`<div class="bar"><span class="name" title="${esc(L(CATS[k]))}">${esc(L(CATS[k]))}</span><span class="track"><span class="fill" style="width:${v/cMax*100}%;background:${(CATS[k]||CATS.other).c}"></span></span><span class="amt">${fcfa(v)}</span></div>`).join(''):`<div class="empty">${t('noCosts')} ${y}</div>`;
+  const byM=Array(12).fill(0);costs.forEach(c=>byM[+c.date.slice(5,7)-1]+= +c.amount);const mMax=Math.max(1,...byM);const M=t('months');
+  $('#monthBars').innerHTML=byM.map((v,i)=>`<div class="m" title="${M[i]}: ${fcfa(v)}"><div class="col" style="height:${v/mMax*85}%"></div>${M[i]}</div>`).join('');
+}
+$('#yearSel').onchange=renderDashboard;
+
+/* ---------- kosten ---------- */
+function fillVehSelects(){
+  const vo=db.vehicles.map(v=>`<option value="${v.id}">${esc(v.plate)} – ${esc(v.name)}</option>`).join('');
+  ['#c-veh','#r-veh'].forEach(id=>{const s=$(id),k=s.value;s.innerHTML=vo;if(k&&veh(k))s.value=k});
+  const fv=$('#fVeh'),kv=fv.value;fv.innerHTML=`<option value="">${esc(t('allVeh'))}</option>`+vo;fv.value=veh(kv)?kv:'';
+}
+function filteredCosts(){const fv=$('#fVeh').value,fc=$('#fCat').value;return db.costs.filter(c=>(!fv||c.vehicleId===fv)&&(!fc||c.cat===fc)).sort((a,b)=>b.date.localeCompare(a.date))}
+function renderCosts(){
+  const list=filteredCosts(),shown=list.slice(0,200),tot=list.reduce((s,c)=>s+ +c.amount,0);
+  $('#costTable').innerHTML=`<tr><th>${t('date')}</th><th>${t('vehicle')}</th><th>${t('category')}</th><th>${t('note')}</th><th class="num">${t('liters')}</th><th class="num">${t('odo')}</th><th class="num">${t('thTotal')}</th><th>${t('thBon')}</th><th></th></tr>`+
+    (shown.length?shown.map(c=>{const v=veh(c.vehicleId),k=CATS[c.cat]||CATS.other;return`<tr><td>${fmtDate(c.date)}</td><td>${esc(v?v.plate:'?')}</td><td><span class="pill" style="background:${k.c}22;color:${k.c}">${esc(L(k))}</span></td><td>${esc(c.note)}</td><td class="num">${c.liters?num(+c.liters,1):''}</td><td class="num">${c.km?num(+c.km):''}</td><td class="num">${fcfa(+c.amount)}</td><td>${c.receipt?`<button class="btn sm" onclick="openReceipt('${c.id}')">${t('view')}</button>`:''}</td><td><button class="btn sm del" onclick="delCost('${c.id}')">${t('del')}</button></td></tr>`}).join('')
+      +`<tr><td colspan="6"><b>${t('total')} (${list.length} ${t('lines')})</b>${list.length>200?` <span class="tag">${t('last200')}</span>`:''}</td><td class="num"><b>${fcfa(tot)}</b></td><td colspan="2"></td></tr>`
+    :`<tr><td colspan="9" class="empty">–</td></tr>`);
+}
+$('#fVeh').onchange=$('#fCat').onchange=renderCosts;
+function vehPrice(){const v=veh($('#c-veh').value);return db.prices[(v&&v.fuel)||'gasoil']||0}
+function updateFuelUI(){
+  const isFuel=$('#c-cat').value==='fuel';
+  document.querySelectorAll('.fuelOnly').forEach(e=>e.classList.toggle('hide',!isFuel));
+  $('#fuelHint').textContent=t('fuelHint',{p:num(vehPrice())});
+}
+$('#c-cat').onchange=$('#c-veh').onchange=()=>{updateFuelUI();calcFuel()};
+function calcFuel(){const l=+$('#c-lit').value;if($('#c-cat').value==='fuel'&&l>0)$('#c-amt').value=Math.round(l*vehPrice())}
+$('#c-lit').oninput=calcFuel;
+$('#costForm').onsubmit=async e=>{
+  e.preventDefault();const f=e.target,d=new FormData(f);
+  if(!db.vehicles.length){notify(t('needVeh'));return}
+  const file=d.get('receipt');let receipt=null;if(file&&file.size)receipt=await shrink(file);
+  db.costs.push({id:uid(),u:Date.now(),date:d.get('date'),vehicleId:d.get('vehicleId'),cat:d.get('cat'),amount:Math.round(+d.get('amount')),liters:+d.get('liters')||0,km:+d.get('km')||0,note:d.get('note'),receipt});
+  save();const kv=d.get('vehicleId'),kc=d.get('cat');f.reset();$('#c-date').value=today();$('#c-veh').value=kv;$('#c-cat').value=kc;render();
+};
+function shrink(file){return new Promise(res=>{const img=new Image();img.onload=()=>{const s=Math.min(1,900/Math.max(img.width,img.height));const c=document.createElement('canvas');c.width=img.width*s;c.height=img.height*s;c.getContext('2d').drawImage(img,0,0,c.width,c.height);res(c.toDataURL('image/jpeg',.6));URL.revokeObjectURL(img.src)};img.onerror=()=>res(null);img.src=URL.createObjectURL(file)})}
+window.openReceipt=id=>{const c=db.costs.find(x=>x.id===id);if(c&&c.receipt)showReceipt(c.receipt)};
+window.delCost=async id=>{if(await ask(t('askDelCost'),t('del'))){tomb('costs',id);save();render()}};
+$('#csvBtn').onclick=()=>{
+  const rows=[t('csv')].concat(filteredCosts().map(c=>{const v=veh(c.vehicleId)||{};return[c.date,v.plate,v.name,L(CATS[c.cat]),c.note,c.liters?String(c.liters).replace('.',','):'',c.km||'',Math.round(+c.amount)]}));
+  download((lang==='fr'?'depenses':'kosten')+'.csv','﻿'+rows.map(r=>r.map(x=>`"${String(x??'').replace(/"/g,'""')}"`).join(';')).join('\r\n'),'text/csv');
+};
+function download(name,text,type){
+  try{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type}));a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)}catch(e){}
+  modal(`<h3>${esc(name)}</h3><p class="muted">${esc(t('dlHint'))}</p><textarea id="dlText" readonly></textarea><button class="btn" id="copyBtn" type="button">${t('copy')}</button>`,[[t('close'),'pri',true]]);
+  const ta=$('#dlText');ta.value=text.replace(/^﻿/,'');
+  $('#copyBtn').onclick=()=>{const done=()=>$('#copyBtn').textContent=t('copied');try{navigator.clipboard.writeText(ta.value).then(done,()=>{ta.select();document.execCommand('copy');done()})}catch(e){ta.select()}};
+}
+
+/* ---------- voertuigen ---------- */
+function renderVehicles(){
+  $('#vehList').innerHTML=`<tr><th>${t('plate')}</th><th>${t('model')}</th><th>${t('kind')}</th><th>${t('fuelType')}</th><th>${t('driver')}</th><th class="num">${t('fixedPm')}</th><th></th></tr>`+
+    (db.vehicles.length?db.vehicles.map(v=>`<tr><td><b>${esc(v.plate)}</b></td><td>${esc(v.name)}</td><td>${esc(L(KINDS[v.kind]))}</td><td>${esc(L(FUELS[v.fuel]))}</td><td>${esc(v.driver)}</td><td class="num">${fcfa(fixedPM(v))}</td><td><button class="btn sm" onclick="editVeh('${v.id}')">${t('edit')}</button> <button class="btn sm del" onclick="delVeh('${v.id}')">${t('del')}</button></td></tr>`).join('')
+    :`<tr><td colspan="7" class="empty">${t('noVeh')}</td></tr>`);
+}
+$('#vehForm').onsubmit=e=>{
+  e.preventDefault();const d=Object.fromEntries(new FormData(e.target));
+  ['lease','salary','insurance','tvm','transport'].forEach(k=>d[k]=Math.round(+d[k]||0));d.u=Date.now();
+  if(d.id)Object.assign(veh(d.id),d);else{d.id=uid();db.vehicles.push(d)}
+  save();resetVehForm();render();
+};
+function resetVehForm(){$('#vehForm').reset();$('#v-id').value='';$('#vehFormTitle').textContent=t('addVeh');$('#vehCancel').classList.add('hide')}
+$('#vehCancel').onclick=resetVehForm;
+window.editVeh=id=>{const v=veh(id),f=$('#vehForm');for(const k in v)if(f.elements[k])f.elements[k].value=v[k];$('#vehFormTitle').textContent=t('editVeh')+': '+v.plate;$('#vehCancel').classList.remove('hide');f.scrollIntoView({behavior:'smooth'})};
+window.delVeh=async id=>{const n=db.costs.filter(c=>c.vehicleId===id).length;if(await ask(t('askDelVeh',{n:n?t('withLines',{n}):''}),t('del'))){db.costs.filter(c=>c.vehicleId===id).forEach(c=>tomb('costs',c.id));db.reminders.filter(r=>r.vehicleId===id).forEach(r=>tomb('reminders',r.id));tomb('vehicles',id);save();render()}};
+
+/* ---------- herinneringen ---------- */
+function daysUntil(d){return Math.round((new Date(d+'T00:00')-new Date(today()+'T00:00'))/864e5)}
+function renderReminders(){
+  const list=[...db.reminders].sort((a,b)=>a.date.localeCompare(b.date));
+  $('#remList').innerHTML=`<tr><th>${t('status')}</th><th>${t('date')}</th><th>${t('vehicle')}</th><th>${t('type')}</th><th>${t('note')}</th><th></th></tr>`+
+    (list.length?list.map(r=>{const n=daysUntil(r.date),v=veh(r.vehicleId);const st=n<0?`<span class="pill bad">${-n} ${t('late')}</span>`:`<span class="pill ${n<=30?'warn':'good'}">${t('inDays',{n})}</span>`;
+      return`<tr><td>${st}</td><td>${fmtDate(r.date)}</td><td>${esc(v?v.plate+' – '+v.name:'?')}</td><td>${esc(L(REMS[r.type]))}</td><td>${esc(r.note)}</td><td><button class="btn sm" onclick="doneRem('${r.id}')">${t('done')}</button></td></tr>`}).join('')
+    :`<tr><td colspan="6" class="empty">${t('noRem')}</td></tr>`);
+  const urgent=db.reminders.filter(r=>daysUntil(r.date)<=30).length;
+  $('#remBadge').textContent=urgent;$('#remBadge').classList.toggle('hide',!urgent);
+}
+$('#remForm').onsubmit=e=>{e.preventDefault();const d=Object.fromEntries(new FormData(e.target));d.id=uid();d.u=Date.now();db.reminders.push(d);save();e.target.reset();render()};
+window.doneRem=id=>{tomb('reminders',id);save();render()};
+
+/* ---------- instellingen ---------- */
+$('#priceForm').onsubmit=e=>{e.preventDefault();db.prices={gasoil:Math.round(+$('#p-gasoil').value||0),super:Math.round(+$('#p-super').value||0),u:Date.now()};save();updateFuelUI();notify(t('savedPrices'))};
+$('#backupBtn').onclick=()=>download((lang==='fr'?'flotte-sauvegarde-':'vloot-back-up-')+today()+'.json',JSON.stringify(db),'application/json');
+$('#restoreInp').onchange=e=>{const f=e.target.files[0];if(!f)return;f.text().then(async txt=>{let d;try{d=JSON.parse(txt);if(!d.vehicles)throw 0}catch(_){notify(t('badBackup'));return}if(await ask(t('askRestore'),t('replace'))){d.prices=d.prices||{gasoil:750,super:850};replaceDb(d);save();render()}});e.target.value=''};
+$('#wipeBtn').onclick=async()=>{if(await ask(t('askWipe'),t('wipe'))){const nd=blank();nd.prices=Object.assign({},db.prices);replaceDb(nd);save();render()}};
+$('#demoBtn').onclick=async()=>{if(db.vehicles.length&&!await ask(t('askDemo'),t('replace')))return;replaceDb(demo());save();show('dashboard')};
+
+function demo(){
+  let seed=11;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;const pick=a=>a[Math.floor(rnd()*a.length)];
+  const prices={gasoil:750,super:850};
+  const V=[
+    {id:uid(),plate:'11 KM 4521',name:'Renault Kerax 440',kind:'tractor',fuel:'gasoil',driver:'Issouf',lease:450000,salary:150000,insurance:1200000,tvm:50000,transport:150000,_c:38,_k:420,_trip:true},
+    {id:uid(),plate:'11 LP 0873',name:'Mercedes Actros 3340',kind:'tractor',fuel:'gasoil',driver:'Adama',lease:500000,salary:150000,insurance:1300000,tvm:50000,transport:150000,_c:36,_k:400,_trip:true},
+    {id:uid(),plate:'11 HB 2290',name:'Toyota Hilux',kind:'pickup',fuel:'gasoil',driver:'Salif',lease:0,salary:100000,insurance:450000,tvm:30000,transport:0,_c:11,_k:140},
+    {id:uid(),plate:'11 GN 7764',name:'Toyota Corolla',kind:'car',fuel:'super',driver:'Propriétaire',lease:0,salary:0,insurance:300000,tvm:20000,transport:0,_c:7.5,_k:70},
+  ];
+  const costs=[],y=new Date().getFullYear(),end=new Date(today());
+  const add=(d,v,cat,amount,extra={})=>costs.push(Object.assign({id:uid(),date:d,vehicleId:v.id,cat,amount:Math.round(amount),liters:0,km:0,note:'',receipt:null},extra));
+  V.forEach(v=>{
+    let km=60000+Math.floor(rnd()*400000);const step=v._trip?3:5;
+    for(let d=new Date(y,0,3);d<=end;d.setDate(d.getDate()+step)){
+      const drive=v._k*step*(0.75+rnd()*0.5);km+=Math.round(drive);
+      const liters=drive*v._c/100,ds=d.toISOString().slice(0,10);
+      const price=d>=new Date(y,7,10)||v.fuel==='super'?prices[v.fuel]:675;
+      add(ds,v,'fuel',liters*price,{liters:+liters.toFixed(1),km,note:pick(['Total','Shell','Oryx','Petrofa','SKI'])+' '+pick(['Ouaga','Bobo','Koudougou','Kaya'])});
+      if(v._trip){
+        if(rnd()<.6)add(ds,v,'toll',pick([1000,2000,2500,5000]),{note:'Péage '+pick(['Ouaga-Bobo','Ouaga-Pô','Ouaga-Fada'])});
+        if(rnd()<.2)add(ds,v,'weigh',5000+Math.round(rnd()*15000),{note:'Pont bascule'});
+        if(rnd()<.5)add(ds,v,'road',2000+Math.round(rnd()*8000),{note:''});
+        if(rnd()<.5)add(ds,v,'mission',pick([5000,7500,10000,15000]),{note:'Per diem'});
+        if(rnd()<.05)add(ds,v,'parking',3000+Math.round(rnd()*5000),{note:'Gare routière'});
+      }
+      if(rnd()<.04)add(ds,v,'wash',pick([2000,3000,5000]),{note:''});
+    }
+    for(let m=0;m<=end.getMonth();m+=v._trip?2:3)add(new Date(y,m,14).toISOString().slice(0,10),v,'maint',(v._trip?180000:45000)*(0.85+rnd()*0.4),{note:'Vidange + filtres'});
+    add(new Date(y,1,8).toISOString().slice(0,10),v,'docs',v._trip?25000:15000,{note:'Visite technique'});
+    if(v._trip)add(new Date(y,7,8).toISOString().slice(0,10),v,'docs',25000,{note:'Visite technique'});
+  });
+  add(`${y}-03-18`,V[1],'repair',1850000,{note:'Embrayage'});
+  add(`${y}-05-06`,V[0],'tyres',2400000,{note:'8 pneus'});
+  add(`${y}-07-21`,V[2],'damage',650000,{note:'Pare-choc + phare'});
+  add(`${y}-09-02`,V[2],'fine',25000,{note:'Excès de vitesse'});
+  add(`${y}-10-10`,V[0],'repair',420000,{note:'Freins'});
+  const dd=n=>{const d=new Date();d.setDate(d.getDate()+n);return d.toISOString().slice(0,10)};
+  const reminders=[
+    {id:uid(),vehicleId:V[0].id,type:'vt',date:dd(10),note:'CCVA'},
+    {id:uid(),vehicleId:V[1].id,type:'ins',date:dd(-5),note:''},
+    {id:uid(),vehicleId:V[2].id,type:'oil',date:dd(20),note:''},
+    {id:uid(),vehicleId:V[3].id,type:'tvm',date:dd(60),note:''},
+    {id:uid(),vehicleId:V[0].id,type:'transport',date:dd(120),note:''},
+  ];
+  V.forEach(v=>{delete v._c;delete v._k;delete v._trip});
+  return{vehicles:V,costs,reminders,prices,gone:[]};
+}
+
+/* ---------- synchronisatie via Google Apps Script (google/Code.gs) ---------- */
+const SK=KEY+'-sync',KINDS3=['vehicles','costs','reminders'];
+let sync=null;try{sync=JSON.parse(localStorage.getItem(SK))||null}catch(e){}
+let syncState='off',syncBusy=false,syncAgain=false,syncTimer=null,ovRender=null;
+const linked=()=>!!(sync&&sync.url&&sync.token);
+function saveSync(){try{sync?localStorage.setItem(SK,JSON.stringify(sync)):localStorage.removeItem(SK)}catch(e){}}
+function tomb(k,id){db[k]=db[k].filter(x=>x.id!==id);db.gone=(db.gone||[]).filter(g=>!(g.k===k&&g.id===id));db.gone.push({k,id,u:Date.now()})}
+// alles vervangen (back-up terugzetten, wissen, voorbeeld): wat verdwijnt wordt een verwijdering, de rest krijgt een nieuwe tijd
+function replaceDb(nd){const s=Date.now();nd.gone=[];KINDS3.forEach(k=>{nd[k]=nd[k]||[];const keep=new Set(nd[k].map(x=>x.id));db[k].forEach(x=>{if(!keep.has(x.id))nd.gone.push({k,id:x.id,u:s})});(db.gone||[]).forEach(g=>{if(g.k===k&&!keep.has(g.id))nd.gone.push(g)});nd[k].forEach(x=>x.u=s)});nd.prices=Object.assign({gasoil:750,super:850},nd.prices,{u:s});db=nd}
+// zelfde regel als op de server: hoogste u wint, bij gelijke u wint verwijderen
+function wins(a,b){if(!b)return true;const au=+a.u||0,bu=+b.u||0;return au!==bu?au>bu:!!a.del&&!b.del}
+function mergeIn(d){
+  let n=0;
+  KINDS3.forEach(k=>{
+    const pos=new Map(db[k].map((x,i)=>[x.id,i])),gone=new Map(db.gone.filter(g=>g.k===k).map(g=>[g.id,g]));let removed=false;
+    (d[k]||[]).forEach(r=>{
+      if(!r||!r.id)return;
+      const i=pos.get(r.id),cur=i===undefined?null:db[k][i],g=gone.get(r.id);
+      if(!wins(r,cur?{u:cur.u}:g?{u:g.u,del:1}:null))return;
+      n++;
+      if(r.del){if(cur){db[k][i]=null;removed=true}if(g)g.u=r.u;else{const ng={k,id:r.id,u:r.u};db.gone.push(ng);gone.set(r.id,ng)}}
+      else{const rec=Object.assign({},r);delete rec.s;if(i!==undefined)db[k][i]=rec;else{pos.set(r.id,db[k].length);db[k].push(rec)}if(g){db.gone=db.gone.filter(x=>x!==g);gone.delete(r.id)}}
+    });
+    if(removed)db[k]=db[k].filter(Boolean);
+  });
+  if(d.prices&&wins(d.prices,db.prices)){db.prices={gasoil:+d.prices.gasoil||0,super:+d.prices.super||0,u:+d.prices.u||0};n++}
+  return n;
+}
+function changes(p){const ch={vehicles:[],costs:[],reminders:[]};KINDS3.forEach(k=>db[k].forEach(x=>{if((+x.u||0)>p)ch[k].push(x)}));(db.gone||[]).forEach(g=>{if(g.u>p&&ch[g.k])ch[g.k].push({id:g.id,del:1,u:g.u})});return ch}
+const fail=(code,extra)=>Object.assign(new Error(code),{code},extra||{});
+async function api(action,body,url){
+  url=url||(sync&&sync.url);
+  const payload=JSON.stringify(Object.assign({action},sync&&sync.token?{token:sync.token}:{},body||{}));
+  if(payload.length>40e6)throw fail('toobig');
+  let r;try{r=await fetch(url,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:payload,redirect:'follow',cache:'no-store'})}catch(e){throw fail('net')}
+  if(r.status===413)throw fail('toobig');
+  const txt=await r.text();try{return JSON.parse(txt)}catch(e){throw fail(r.ok?'notflotte':'server',{message:'HTTP '+r.status})}
+}
+function errMsg(x){const c=x&&(x.code||x.error);if(c&&T[lang]['err_'+c])return t('err_'+c);return t('err_server')+' '+((x&&(x.message||x.error))||'?')}
+function setSyncState(s){syncState=s;const b=$('#syncSt');b.className='syncst '+s;b.querySelector('span').textContent=t('st_'+s);renderSyncCard()}
+function scheduleSync(ms){if(!linked())return;clearTimeout(syncTimer);syncTimer=setTimeout(()=>doSync(),ms??3000)}
+async function doSync(manual){
+  if(!linked()){setSyncState(sync&&sync.url?'auth':'off');return}
+  if(syncBusy){syncAgain=true;return}
+  if(navigator.onLine===false){setSyncState('offline');return}
+  syncBusy=true;setSyncState('busy');
+  const s0=sync,snap=Date.now(),p=sync.push??-1;
+  const prices=(+db.prices.u||0)>p?db.prices:null;
+  try{
+    const res=await api('sync',{since:sync.since||0,changes:changes(p),prices});
+    if(sync!==s0)return;
+    if(!res.ok){if(res.error==='auth'){sync.token=null;saveSync();setSyncState('auth');showLogin()}else{setSyncState('error');if(manual)notify(errMsg(res))}return}
+    const n=mergeIn(res.data||{});sync.since=res.rev;sync.push=snap-1;sync.last=Date.now();saveSync();saveLocal();if(n)render();setSyncState('ok');
+  }catch(e){setSyncState(e.code==='net'?'offline':'error');if(manual||e.code==='toobig')notify(errMsg(e))}
+  finally{syncBusy=false;if(syncAgain){syncAgain=false;scheduleSync(300)}}
+}
+function renderSyncCard(){
+  const on=linked();
+  $('#syncInfo').textContent=on?t('syncOnText'):sync&&sync.url?t('syncAuthText'):t('syncOffText');
+  $('#syncMeta').textContent=on?`${t('syncUser')} ${sync.user}${sync.admin?' ('+t('adminTag')+')':''} · ${t('syncLast')} ${sync.last?new Date(sync.last).toLocaleString(t('locale')):t('syncNever')}`:'';
+  $('#syncNowBtn').classList.toggle('hide',!on);$('#chgPwBtn').classList.toggle('hide',!on);$('#logoutBtn').classList.toggle('hide',!on);$('#usersBtn').classList.toggle('hide',!(on&&sync.admin));
+}
+/* kopiëren, ook waar navigator.clipboard ontbreekt (bijv. http of de Windows-app) */
+function copyText(text,btn){
+  const done=()=>{if(btn){const o=btn.textContent;btn.textContent=t('copied');setTimeout(()=>btn.textContent=o,1800)}};
+  const old=()=>{const ta=document.createElement('textarea');ta.value=text;ta.style.position='fixed';ta.style.opacity='0';document.body.appendChild(ta);ta.select();try{document.execCommand('copy')}catch(e){}ta.remove();done()};
+  try{navigator.clipboard.writeText(text).then(done,old)}catch(e){old()}
+}
+function cleanUrl(s){s=String(s||'');const m=s.match(/https:\/\/script\.google\.com\/macros\/s\/[A-Za-z0-9_-]+\/exec/)||s.match(/https?:\/\/(?:127\.0\.0\.1|localhost)(?::\d+)?\/[^\s"'<>]*exec\b/);return m?m[0]:''}
+async function testUrl(url){let r;try{r=await fetch(url,{cache:'no-store',redirect:'follow'})}catch(e){throw fail('net')}let j;try{j=await r.json()}catch(e){throw fail('notflotte')}if(!j||j.app!=='flotte-bf')throw fail('notflotte');return j}
+const hasLocalData=()=>db.vehicles.length+db.costs.length+db.reminders.length>0;
+const looksDemo=()=>db.vehicles.some(v=>v.plate==='11 KM 4521'&&v.name==='Renault Kerax 440');
+function dataChoiceHtml(){if(!hasLocalData())return'';const empty=looksDemo();return`<div><p class="msg">${t('dataChoice')}</p><label class="radio"><input type="radio" name="keep" value="1" ${empty?'':'checked'}> ${t('keepData')}</label><label class="radio"><input type="radio" name="keep" value="0" ${empty?'checked':''}> ${t('emptyData')}</label></div>`}
+function applyDataChoice(fd){if(hasLocalData()&&fd.get('keep')==='0'){const pr=Object.assign({},db.prices);db=blank();db.prices=pr}}
+function linkBox(url){return`<div class="linkbox"><code>${esc(url)}</code><a class="btn pri" href="${esc(url)}" target="_blank" rel="noopener">${t('openLink')}</a><button class="btn" type="button" data-copy="${esc(url)}">${t('copy')}</button></div><p class="tag">${t('linkHint')}</p>`}
+/* volledig scherm (assistent / inloggen / gebruikers) */
+function ovShow(fn){ovRender=fn;$('#ov').hidden=false;fn();$('#ov').scrollTop=0}
+function ovHide(){$('#ov').hidden=true;ovRender=null;render()}
+function ovPage(title,body,step,total){
+  const box=$('#ovBox');
+  box.innerHTML=`<div class="row"><div class="dots">${total?Array.from({length:total},(_,i)=>`<i class="${i<step?'on':''}"></i>`).join(''):''}</div>${total?`<span class="tag">${t('stepOf',{n:step,t:total})}</span>`:''}<span class="spacer"></span><div class="ovlang"><button type="button" data-l="fr" class="${lang==='fr'?'on':''}">FR</button><button type="button" data-l="nl" class="${lang==='nl'?'on':''}">NL</button></div></div><h2>${esc(title)}</h2>${body}`;
+  box.querySelectorAll('.ovlang button').forEach(b=>b.onclick=()=>setLang(b.dataset.l));
+  box.querySelectorAll('[data-copy]').forEach(b=>b.onclick=()=>copyText(b.dataset.copy,b));
+}
+const navBtns=(backFn,nextLabel,nextFn)=>{setTimeout(()=>{const b=$('#wBack'),n=$('#wNext');if(b)b.onclick=backFn;if(n)n.onclick=nextFn},0);return`<div class="row"><button class="btn" type="button" id="wBack">${t('back')}</button><span class="spacer"></span>${nextLabel?`<button class="btn pri" type="button" id="wNext">${nextLabel}</button>`:''}</div>`};
+const W={url:''};
+function wizStart(){ovShow(()=>{
+  ovPage(t('wTitle'),`<p class="muted">${t('wIntro')}</p>
+    <button class="choice" type="button" id="wA"><b>${t('wA')}</b><span>${t('wAd')}</span></button>
+    <button class="choice" type="button" id="wB"><b>${t('wB')}</b><span>${t('wBd')}</span></button>
+    <button class="choice" type="button" id="wC"><b>${t('wC')}</b><span>${t('wCd')}</span></button>`);
+  $('#wA').onclick=()=>wizA(1);$('#wB').onclick=wizB;
+  $('#wC').onclick=()=>{try{localStorage.setItem(KEY+'-setup-done','1')}catch(e){}ovHide()};
+})}
+function wizA(step){ovShow(()=>{
+  const go=n=>()=>wizA(n);
+  if(step===1){ovPage(t('a1Title'),t('a1Text')+linkBox('https://script.google.com/home/projects/create')+navBtns(wizStart,t('next'),go(2)),1,6)}
+  else if(step===2){ovPage(t('a2Title'),t('a2Text')+`<button class="btn pri" type="button" id="wCopy">${t('copyCode')}</button><p class="msg good" id="wMsg"></p>`+navBtns(go(1),t('next'),go(3)),2,6);
+    $('#wCopy').onclick=()=>{copyText($('#gsCode').textContent.trim()+'\n',$('#wCopy'));$('#wMsg').textContent=t('codeCopied')}}
+  else if(step===3){ovPage(t('a3Title'),t('a3Text')+`<p class="hint">${t('a3Note')}</p>`+navBtns(go(2),t('next'),go(4)),3,6)}
+  else if(step===4){ovPage(t('a4Title'),`<p>${t('a4Text')}</p><form id="wForm"><label>${t('urlLabel')}<textarea name="url" required placeholder="https://script.google.com/macros/s/…/exec">${esc(W.url)}</textarea></label><p class="msg" id="wMsg"></p><button class="btn pri">${t('testBtn')}</button></form>`+navBtns(go(3)),4,6);
+    $('#wForm').onsubmit=async e=>{e.preventDefault();const m=$('#wMsg');const url=cleanUrl(new FormData(e.target).get('url'));
+      if(!url){m.className='msg bad';m.textContent=t('err_badurl');return}
+      m.className='msg';m.textContent=t('checking');
+      try{const j=await testUrl(url);W.url=url;if(!j.setup){m.className='msg bad';m.textContent=t('err_already_setup');return}m.className='msg good';m.textContent=t('urlOk');setTimeout(()=>wizA(5),600)}catch(err){m.className='msg bad';m.textContent=errMsg(err)}}}
+  else if(step===5){ovPage(t('a5Title'),`<p>${t('a5Text')}</p><form id="wForm"><label>${t('username')}<input name="user" autocomplete="username" autocapitalize="none" required></label><label>${t('password')}<input name="password" type="password" autocomplete="new-password" required minlength="6"></label><label>${t('password2')}<input name="password2" type="password" autocomplete="new-password" required></label>${dataChoiceHtml()}<p class="msg bad" id="wMsg"></p><button class="btn pri">${t('createBtn')}</button></form>`+navBtns(go(4)),5,6);
+    $('#wForm').onsubmit=async e=>{e.preventDefault();const fd=new FormData(e.target),m=$('#wMsg');
+      if(fd.get('password')!==fd.get('password2')){m.textContent=t('pwMismatch');return}
+      m.className='msg';m.textContent=t('checking');
+      try{const r=await api('setup',{user:fd.get('user'),password:fd.get('password')},W.url);if(!r.ok){m.className='msg bad';m.textContent=errMsg(r);return}
+        applyDataChoice(fd);sync={url:W.url,token:r.token,user:r.user,admin:r.admin,since:0,push:-1,last:0};saveSync();try{localStorage.setItem(KEY+'-setup-done','1')}catch(e){}
+        saveLocal();await doSync(true);usersPage(true)}catch(err){m.className='msg bad';m.textContent=errMsg(err)}}}
+})}
+function wizB(){ovShow(()=>{
+  ovPage(t('bTitle'),`<p>${t('bText')}</p><form id="wForm"><label>${t('inviteLabel')}<textarea name="url" required>${esc(W.url)}</textarea></label><label>${t('username')}<input name="user" autocomplete="username" autocapitalize="none" required></label><label>${t('password')}<input name="password" type="password" autocomplete="current-password" required></label>${dataChoiceHtml()}<p class="msg bad" id="wMsg"></p><button class="btn pri">${t('joinBtn')}</button></form>`+navBtns(wizStart));
+  const ta=$('#wForm textarea');ta.oninput=()=>{const um=ta.value.match(/(?:Utilisateur|Gebruiker)\s*:\s*(\S+)/i);if(um&&!$('#wForm [name=user]').value)$('#wForm [name=user]').value=um[1]};
+  $('#wForm').onsubmit=async e=>{e.preventDefault();const fd=new FormData(e.target),m=$('#wMsg');const url=cleanUrl(fd.get('url'));
+    if(!url){m.textContent=t('err_badurl');return}
+    m.className='msg';m.textContent=t('checking');
+    try{await testUrl(url);W.url=url;const r=await api('login',{user:fd.get('user'),password:fd.get('password')},url);if(!r.ok){m.className='msg bad';m.textContent=errMsg(r);return}
+      applyDataChoice(fd);sync={url,token:r.token,user:r.user,admin:r.admin,since:0,push:-1,last:0};saveSync();try{localStorage.setItem(KEY+'-setup-done','1')}catch(e){}
+      saveLocal();await doSync(true);wizDone()}catch(err){m.className='msg bad';m.textContent=errMsg(err)}}
+})}
+function wizDone(){ovShow(()=>{ovPage(t('doneTitle'),`<p>${t('doneText')}</p><div class="row"><span class="spacer"></span><button class="btn pri" type="button" id="wEnd">${t('finish')}</button></div>`);$('#wEnd').onclick=ovHide})}
+function inviteFor(user){return t('inviteText',{url:sync.url,user})}
+function usersPage(fromWiz){
+  let msg='',lastUser='';
+  ovShow(async function draw(){
+    ovPage(t(fromWiz?'a6Title':'usersTitle'),`${fromWiz?`<p>${t('a6Text')}</p>`:''}<div id="uList" class="muted">${t('checking')}</div>
+      <form id="uForm"><label>${t('username')}<input name="user" autocomplete="off" autocapitalize="none" required></label><label>${t('password')}<input name="password" type="text" autocomplete="off" required minlength="6"></label><button class="btn pri">${t('addUserBtn')}</button></form>
+      <p class="msg" id="uMsg">${esc(msg)}</p>${lastUser?`<textarea readonly id="uInv">${esc(inviteFor(lastUser))}</textarea><button class="btn pri" type="button" data-copy="${esc(inviteFor(lastUser))}">${t('copyInvite')}</button>`:''}
+      <div class="row"><span class="spacer"></span><button class="btn ${fromWiz?'pri':''}" type="button" id="uDone">${t(fromWiz?'finish':'close')}</button></div>`,fromWiz?6:0,fromWiz?6:0);
+    $('#uDone').onclick=fromWiz?wizDone:ovHide;
+    $('#uForm').onsubmit=async e=>{e.preventDefault();const fd=new FormData(e.target),m=$('#uMsg');m.className='msg';m.textContent=t('checking');
+      try{const r=await api('addUser',{user:fd.get('user'),password:fd.get('password')});if(!r.ok){m.className='msg bad';m.textContent=errMsg(r);return}
+        lastUser=String(fd.get('user')).trim().toLowerCase();msg=t('userAdded');draw()}catch(err){m.className='msg bad';m.textContent=errMsg(err)}};
+    try{const r=await api('listUsers');const el=$('#uList');if(!el)return;if(!r.ok){el.textContent=errMsg(r);return}
+      el.innerHTML=`<table class="ulist">${r.users.map(u=>`<tr><td><b>${esc(u.name)}</b>${u.admin?` <span class="tag">(${t('adminTag')})</span>`:''}</td><td class="num"><button class="btn sm" type="button" data-copy="${esc(inviteFor(u.name))}">${t('copyInvite')}</button> ${u.name!==sync.user?`<button class="btn sm del" type="button" data-del="${esc(u.name)}">${t('del')}</button>`:''}</td></tr>`).join('')}</table>`;
+      el.classList.remove('muted');
+      el.querySelectorAll('[data-copy]').forEach(b=>b.onclick=()=>copyText(b.dataset.copy,b));
+      el.querySelectorAll('[data-del]').forEach(b=>b.onclick=async()=>{if(!await ask(t('askDelUser',{n:b.dataset.del}),t('del')))return;try{const d=await api('delUser',{user:b.dataset.del});if(!d.ok)notify(errMsg(d));draw()}catch(err){notify(errMsg(err))}});
+    }catch(err){const el=$('#uList');if(el)el.textContent=errMsg(err)}
+  });
+}
+function showLogin(){ovShow(()=>{
+  ovPage(t('loginTitle'),`<p class="muted">${t('loginText')}</p><form id="lgForm"><label>${t('username')}<input name="user" autocomplete="username" autocapitalize="none" required value="${esc(sync&&sync.user||'')}"></label><label>${t('password')}<input name="password" type="password" autocomplete="current-password" required></label><p class="msg bad" id="lgMsg"></p><button class="btn pri">${t('loginBtn')}</button></form><p><a href="#" id="lgServer">${t('changeServer')}</a></p>`);
+  $('#lgForm').onsubmit=async e=>{e.preventDefault();const fd=new FormData(e.target),m=$('#lgMsg');m.className='msg';m.textContent=t('checking');
+    try{const r=await api('login',{user:fd.get('user'),password:fd.get('password')});if(!r.ok){m.className='msg bad';m.textContent=errMsg(r);return}
+      Object.assign(sync,{token:r.token,user:r.user,admin:r.admin});saveSync();ovHide();doSync()}catch(err){m.className='msg bad';m.textContent=errMsg(err)}};
+  $('#lgServer').onclick=async e=>{e.preventDefault();if(await ask(t('askChangeServer'),t('ok'))){sync=null;saveSync();setSyncState('off');wizStart()}};
+})}
+function pwPage(){ovShow(()=>{
+  ovPage(t('chgPw'),`<form id="pwForm"><label>${t('oldPw')}<input name="old" type="password" autocomplete="current-password" required></label><label>${t('newPw')}<input name="password" type="password" autocomplete="new-password" required minlength="6"></label><label>${t('password2')}<input name="password2" type="password" autocomplete="new-password" required></label><p class="msg bad" id="pwMsg"></p><div class="row"><button class="btn" type="button" id="pwCancel">${t('cancel')}</button><span class="spacer"></span><button class="btn pri">${t('save')}</button></div></form>`);
+  $('#pwCancel').onclick=ovHide;
+  $('#pwForm').onsubmit=async e=>{e.preventDefault();const fd=new FormData(e.target),m=$('#pwMsg');if(fd.get('password')!==fd.get('password2')){m.textContent=t('pwMismatch');return}
+    try{const r=await api('changePassword',{old:fd.get('old'),password:fd.get('password')});if(!r.ok){m.textContent=errMsg(r);return}ovHide();notify(t('pwChanged'))}catch(err){m.textContent=errMsg(err)}};
+})}
+const photoCache={};
+async function showReceipt(ref){
+  if(!/^drive:/.test(ref)){modal(`<img src="${esc(ref)}" alt="">`,[[t('close'),'pri',true]]);return}
+  if(photoCache[ref]){modal(`<img src="${esc(photoCache[ref])}" alt="">`,[[t('close'),'pri',true]]);return}
+  modal(`<p class="muted">${t('photoLoading')}</p>`,[[t('close'),'',true]]);
+  try{const r=await api('photo',{ref});if(!r.ok)throw r;photoCache[ref]=r.data;if(!$('#modal').hidden)modal(`<img src="${esc(r.data)}" alt="">`,[[t('close'),'pri',true]])}
+  catch(e){if(!$('#modal').hidden)modal(`<p>${esc(t('photoFail'))}</p>`,[[t('close'),'pri',true]])}
+}
+$('#syncSt').onclick=()=>show('instellingen');
+$('#syncNowBtn').onclick=()=>doSync(true);
+$('#usersBtn').onclick=()=>usersPage(false);
+$('#chgPwBtn').onclick=pwPage;
+$('#wizBtn').onclick=wizStart;
+$('#logoutBtn').onclick=async()=>{if(!await ask(t('askLogout'),t('logout')))return;try{api('logout').catch(()=>{})}catch(e){}sync.token=null;saveSync();setSyncState('auth');showLogin()};
+function syncInit(){
+  if(sync&&sync.url&&!sync.token){setSyncState('auth');showLogin()}
+  else if(linked()){setSyncState('ok');doSync()}
+  else{setSyncState('off');let done=false;try{done=!!localStorage.getItem(KEY+'-setup-done')}catch(e){}if(!done)wizStart()}
+  addEventListener('online',()=>doSync());
+  addEventListener('offline',()=>{if(linked())setSyncState('offline')});
+  document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')doSync()});
+  setInterval(()=>{if(document.visibilityState==='visible'&&linked())doSync()},60000);
+}
+
+/* ---------- start ---------- */
+function render(){
+  fillVehSelects();renderDashboard();renderCosts();renderVehicles();renderReminders();updateFuelUI();
+  $('#p-gasoil').value=db.prices.gasoil;$('#p-super').value=db.prices.super;
+}
+$('#c-date').value=today();
+if(!db.vehicles.length&&!db.costs.length){try{if(!localStorage.getItem(KEY+'-demo-seen')){db=demo();save();localStorage.setItem(KEY+'-demo-seen','1')}}catch(e){db=demo()}}
+applyLang();
+syncInit();
+let dip=null;const ib=$('#installBtn');
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();dip=e;ib.classList.remove('hide')});
+ib.onclick=()=>{if(dip){dip.prompt();dip=null;ib.classList.add('hide')}};
+addEventListener('appinstalled',()=>{dip=null;ib.classList.add('hide');notify(t('installed'))});
+try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{})}catch(e){}
+if(location.hostname==='tauri.localhost'||window.__TAURI_INTERNALS__)$('#installCard').classList.add('hide');
+if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol)&&location.hostname!=='tauri.localhost'&&!window.__TAURI_INTERNALS__){const had=!!navigator.serviceWorker.controller;navigator.serviceWorker.register('sw.js').then(r=>{r.addEventListener('updatefound',()=>{const w=r.installing;if(w&&!had)w.addEventListener('statechange',()=>{if(w.state==='activated')toast(t('offlineReady'))})})}).catch(()=>{})}
+</script>
+</body>
+</html>
