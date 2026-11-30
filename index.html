@@ -259,11 +259,17 @@ input,select{font:inherit;padding:8px 10px;border:1px solid var(--line);border-r
       <button class="btn del" id="wipeBtn" data-i18n="wipe"></button>
     </div>
   </div>
+  <div class="card hide" id="updCard">
+    <h3 data-i18n="updTitle"></h3>
+    <p id="updText"></p>
+    <div id="updLink"></div>
+  </div>
   <div class="card" id="installCard">
     <h3 data-i18n="installTitle"></h3>
     <p class="muted" data-i18n="installHint"></p>
     <button class="btn pri hide" id="installBtn" data-i18n="installBtn"></button>
   </div>
+  <p class="tag" id="appVer"></p>
 </section>
 
 </main>
@@ -597,6 +603,8 @@ function out_(obj) {
 
 <script>
 const KEY='flotte-bf-v1';
+const APP_VERSION='1.1.0'; // gezet door tools/publish.mjs
+const REPO='fameyoung/flotte-bf';
 /* ---------- vertalingen ---------- */
 const T={
 fr:{
@@ -685,6 +693,7 @@ Object.assign(T.fr,{
   inviteText:'Flotte BF – invitation\n1. Installez l\'application Flotte BF.\n2. Choisissez « Je rejoins une flotte existante ».\n3. Collez ce message.\nLien : {url}\nUtilisateur : {user}\nLe mot de passe vous est donné à part.',
   bTitle:'Rejoindre une flotte',bText:'Collez l\'invitation reçue (ou seulement le lien), puis votre nom d\'utilisateur et votre mot de passe.',inviteLabel:'Invitation ou lien',joinBtn:'Rejoindre la flotte',
   doneTitle:'C\'est prêt !',doneText:'La synchronisation marche. Le point en haut montre l\'état : vert = synchronisé. Le guide explique tout le reste.',
+  updTitle:'Nouvelle version disponible',updText:'La version {v} est prête (vous avez {c}). Téléchargez le nouveau FlotteBF.exe, fermez l\'application et remplacez l\'ancien fichier. Vos données restent.',updToast:'Nouvelle version {v} disponible : voir Paramètres.',appVersion:'Version',guideLink:'Guide d\'utilisation',
   photoLoading:'Chargement de la photo…',photoFail:'La photo n\'a pas pu être chargée. Vérifiez internet.'
 });
 Object.assign(T.nl,{
@@ -720,6 +729,7 @@ Object.assign(T.nl,{
   inviteText:'Flotte BF – uitnodiging\n1. Installeer de app Flotte BF.\n2. Kies "Ik doe mee met een bestaande vloot".\n3. Plak dit bericht.\nLink: {url}\nGebruiker: {user}\nHet wachtwoord krijg je apart.',
   bTitle:'Meedoen met een vloot',bText:'Plak de uitnodiging (of alleen de link), dan je gebruikersnaam en wachtwoord.',inviteLabel:'Uitnodiging of link',joinBtn:'Meedoen met de vloot',
   doneTitle:'Klaar!',doneText:'De synchronisatie werkt. Het bolletje bovenaan toont de stand: groen = gesynchroniseerd. De handleiding legt de rest uit.',
+  updTitle:'Nieuwe versie beschikbaar',updText:'Versie {v} staat klaar (jij hebt {c}). Download de nieuwe FlotteBF.exe, sluit de app en vervang het oude bestand. Je gegevens blijven bewaard.',updToast:'Nieuwe versie {v} beschikbaar: zie Instellingen.',appVersion:'Versie',guideLink:'Handleiding',
   photoLoading:'Foto laden…',photoFail:'De foto kon niet worden geladen. Controleer internet.'
 });
 const CATS={
@@ -790,7 +800,7 @@ function applyLang(){
   render();
 }
 document.querySelectorAll('.lang button').forEach(b=>b.onclick=()=>setLang(b.dataset.lang));
-function setLang(l){lang=l;try{localStorage.setItem(KEY+'-lang',lang)}catch(e){}applyLang();setSyncState(syncState);if(!$('#ov').hidden&&ovRender)ovRender()}
+function setLang(l){lang=l;try{localStorage.setItem(KEY+'-lang',lang)}catch(e){}applyLang();setSyncState(syncState);renderUpdate();if(!$('#ov').hidden&&ovRender)ovRender()}
 
 /* ---------- navigatie ---------- */
 document.querySelectorAll('nav button.tab').forEach(b=>b.onclick=()=>show(b.dataset.tab));
@@ -1151,6 +1161,21 @@ function syncInit(){
   setInterval(()=>{if(document.visibilityState==='visible'&&linked())doSync()},60000);
 }
 
+/* ---------- versie en updates ---------- */
+const isExe=()=>location.hostname==='tauri.localhost'||!!window.__TAURI_INTERNALS__;
+const newer=(a,b)=>{const x=String(a).replace(/^v/,'').split('.').map(Number),y=String(b).split('.').map(Number);for(let i=0;i<3;i++){if((x[i]||0)!==(y[i]||0))return(x[i]||0)>(y[i]||0)}return false};
+let updVersion=null;
+function renderUpdate(){
+  $('#appVer').innerHTML=`${t('appVersion')} ${APP_VERSION}${isExe()?' (Windows)':''} · <a href="https://fameyoung.github.io/flotte-bf/guide.html" target="_blank" rel="noopener">${t('guideLink')}</a>`;
+  $('#updCard').classList.toggle('hide',!updVersion);
+  if(updVersion){$('#updText').textContent=t('updText',{v:updVersion,c:APP_VERSION});$('#updLink').innerHTML=linkBox(`https://github.com/${REPO}/releases/latest/download/FlotteBF.exe`);$('#updLink').querySelectorAll('[data-copy]').forEach(b=>b.onclick=()=>copyText(b.dataset.copy,b))}
+}
+async function checkUpdate(){
+  if(!isExe()||navigator.onLine===false)return;
+  try{const r=await fetch(`https://api.github.com/repos/${REPO}/releases/latest`,{cache:'no-store'});if(!r.ok)return;const j=await r.json();
+    const v=String(j.tag_name||'').replace(/^v/,'');if(v&&newer(v,APP_VERSION)){updVersion=v;renderUpdate();toast(t('updToast',{v}))}}catch(e){}
+}
+
 /* ---------- start ---------- */
 function render(){
   fillVehSelects();renderDashboard();renderCosts();renderVehicles();renderReminders();updateFuelUI();
@@ -1160,6 +1185,7 @@ $('#c-date').value=today();
 if(!db.vehicles.length&&!db.costs.length){try{if(!localStorage.getItem(KEY+'-demo-seen')){db=demo();save();localStorage.setItem(KEY+'-demo-seen','1')}}catch(e){db=demo()}}
 applyLang();
 syncInit();
+renderUpdate();setTimeout(checkUpdate,4000);
 let dip=null;const ib=$('#installBtn');
 addEventListener('beforeinstallprompt',e=>{e.preventDefault();dip=e;ib.classList.remove('hide')});
 ib.onclick=()=>{if(dip){dip.prompt();dip=null;ib.classList.add('hide')}};
