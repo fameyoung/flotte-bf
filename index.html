@@ -280,7 +280,7 @@ input,select{font:inherit;padding:8px 10px;border:1px solid var(--line);border-r
 </div>
 <div class="modal" id="modal" hidden><div class="box"><div id="mBody"></div><div class="row" id="mBtns"></div></div></div>
 <div class="ov" id="ov" hidden><div class="box" id="ovBox"></div></div>
-<!--CL-START--><script type="application/json" id="changelog">[{"version":"1.3.0","date":"2026-12-01","fr":["Nouvelle application Android (APK) à télécharger : voir le guide, partie 3.","Dans l'application Android, « Exporter » et « Sauvegarde » enregistrent le fichier dans Téléchargements."],"nl":["Nieuwe Android-app (APK) om te downloaden: zie de handleiding, deel 3.","In de Android-app slaan \"Exporter\" en \"Sauvegarde\" het bestand op in Downloads."]},{"version":"1.2.0","date":"2026-11-30","fr":["Quand une nouvelle version existe, une barre orange l'annonce en haut de l'écran.","Après une mise à jour, cette fenêtre « Nouveautés » montre ce qui a changé."],"nl":["Is er een nieuwe versie, dan meldt een oranje balk bovenaan dat.","Na een update laat dit venster \"Wat is er nieuw\" zien wat er veranderd is."]},{"version":"1.1.0","date":"2026-11-30","fr":["Les mises à jour arrivent automatiquement sur le téléphone.","La version et le lien vers le guide sont affichés en bas de Paramètres."],"nl":["Updates komen vanzelf binnen op de telefoon.","De versie en de link naar de handleiding staan onderaan in Instellingen."]},{"version":"1.0.0","date":"2026-11-30","fr":["Synchronisation de la flotte entre plusieurs appareils via Google Drive.","Connexion avec nom d'utilisateur et mot de passe.","Assistant de configuration au premier démarrage."],"nl":["Synchronisatie van de vloot tussen toestellen via Google Drive.","Inloggen met gebruikersnaam en wachtwoord.","Installatie-assistent bij de eerste start."]}]</script><!--CL-END-->
+<!--CL-START--><script type="application/json" id="changelog">[{"version":"1.3.1","date":"2026-12-01","fr":["L'invitation contient maintenant les liens de téléchargement (Android, Windows) et le guide."],"nl":["De uitnodiging bevat nu de downloadlinks (Android, Windows) en de handleiding."]},{"version":"1.3.0","date":"2026-12-01","fr":["Nouvelle application Android (APK) à télécharger : voir le guide, partie 3.","Dans l'application Android, « Exporter » et « Sauvegarde » enregistrent le fichier dans Téléchargements."],"nl":["Nieuwe Android-app (APK) om te downloaden: zie de handleiding, deel 3.","In de Android-app slaan \"Exporter\" en \"Sauvegarde\" het bestand op in Downloads."]},{"version":"1.2.0","date":"2026-11-30","fr":["Quand une nouvelle version existe, une barre orange l'annonce en haut de l'écran.","Après une mise à jour, cette fenêtre « Nouveautés » montre ce qui a changé."],"nl":["Is er een nieuwe versie, dan meldt een oranje balk bovenaan dat.","Na een update laat dit venster \"Wat is er nieuw\" zien wat er veranderd is."]},{"version":"1.1.0","date":"2026-11-30","fr":["Les mises à jour arrivent automatiquement sur le téléphone.","La version et le lien vers le guide sont affichés en bas de Paramètres."],"nl":["Updates komen vanzelf binnen op de telefoon.","De versie en de link naar de handleiding staan onderaan in Instellingen."]},{"version":"1.0.0","date":"2026-11-30","fr":["Synchronisation de la flotte entre plusieurs appareils via Google Drive.","Connexion avec nom d'utilisateur et mot de passe.","Assistant de configuration au premier démarrage."],"nl":["Synchronisatie van de vloot tussen toestellen via Google Drive.","Inloggen met gebruikersnaam en wachtwoord.","Installatie-assistent bij de eerste start."]}]</script><!--CL-END-->
 <!--GS-START--><script type="text/plain" id="gsCode">
 /**
  * Flotte BF – serveur de synchronisation (Google Apps Script)
@@ -608,7 +608,7 @@ function out_(obj) {
 
 <script>
 const KEY='flotte-bf-v1';
-const APP_VERSION='1.3.0'; // gezet door tools/publish.mjs
+const APP_VERSION='1.3.1'; // gezet door tools/publish.mjs
 const REPO='fameyoung/flotte-bf';
 /* ---------- vertalingen ---------- */
 const T={
@@ -695,7 +695,7 @@ Object.assign(T.fr,{
   dataChoice:'Données déjà sur cet appareil :',keepData:'Les garder et les ajouter à la flotte',emptyData:'Commencer vide sur cet appareil (les données d\'exemple sont effacées)',createBtn:'Créer le compte',
   a6Title:'Ajouter votre associé',a6Text:'Créez un compte pour lui, puis envoyez l\'invitation par WhatsApp. Donnez le mot de passe à part : en personne ou par téléphone.',
   usersTitle:'Utilisateurs',addUserBtn:'Ajouter',copyInvite:'Copier l\'invitation',askDelUser:'Supprimer l\'utilisateur {n} ?',userAdded:'Compte créé. Copiez l\'invitation et envoyez-la.',
-  inviteText:'Flotte BF – invitation\n1. Installez l\'application Flotte BF.\n2. Choisissez « Je rejoins une flotte existante ».\n3. Collez ce message.\nLien : {url}\nUtilisateur : {user}\nLe mot de passe vous est donné à part.',
+  inviteText:'Flotte BF – invitation\n1. Installez l\'application Flotte BF :\n   Android : {apk}\n   Windows : {exe}\n   Guide : {guide}\n2. Choisissez « Je rejoins une flotte existante ».\n3. Collez ce message.\nLien : {url}\nUtilisateur : {user}\nLe mot de passe vous est donné à part.',
   bTitle:'Rejoindre une flotte',bText:'Collez l\'invitation reçue (ou seulement le lien), puis votre nom d\'utilisateur et votre mot de passe.',inviteLabel:'Invitation ou lien',joinBtn:'Rejoindre la flotte',
   doneTitle:'C\'est prêt !',doneText:'La synchronisation marche. Le point en haut montre l\'état : vert = synchronisé. Le guide explique tout le reste.',
   savedTo:'Fichier enregistré : {p}',whatsNew:'Nouveautés',versionX:'Version {v}',updBarText:'Nouvelle version {v} disponible.',updNow:'Mettre à jour',updLater:'Plus tard',updDownload:'Télécharger',updPopupPwa:'Une nouvelle version ({v}) est prête. Mettre à jour maintenant ? Vos données restent.',
@@ -732,7 +732,7 @@ Object.assign(T.nl,{
   dataChoice:'Gegevens die al op dit toestel staan:',keepData:'Houden en toevoegen aan de vloot',emptyData:'Leeg beginnen op dit toestel (de voorbeeldgegevens worden gewist)',createBtn:'Account maken',
   a6Title:'Je partner toevoegen',a6Text:'Maak een account voor hem en stuur de uitnodiging via WhatsApp. Geef het wachtwoord apart: persoonlijk of telefonisch.',
   usersTitle:'Gebruikers',addUserBtn:'Toevoegen',copyInvite:'Uitnodiging kopiëren',askDelUser:'Gebruiker {n} verwijderen?',userAdded:'Account gemaakt. Kopieer de uitnodiging en stuur hem door.',
-  inviteText:'Flotte BF – uitnodiging\n1. Installeer de app Flotte BF.\n2. Kies "Ik doe mee met een bestaande vloot".\n3. Plak dit bericht.\nLink: {url}\nGebruiker: {user}\nHet wachtwoord krijg je apart.',
+  inviteText:'Flotte BF – uitnodiging\n1. Installeer de app Flotte BF:\n   Android: {apk}\n   Windows: {exe}\n   Handleiding: {guide}\n2. Kies "Ik doe mee met een bestaande vloot".\n3. Plak dit bericht.\nLink: {url}\nGebruiker: {user}\nHet wachtwoord krijg je apart.',
   bTitle:'Meedoen met een vloot',bText:'Plak de uitnodiging (of alleen de link), dan je gebruikersnaam en wachtwoord.',inviteLabel:'Uitnodiging of link',joinBtn:'Meedoen met de vloot',
   doneTitle:'Klaar!',doneText:'De synchronisatie werkt. Het bolletje bovenaan toont de stand: groen = gesynchroniseerd. De handleiding legt de rest uit.',
   savedTo:'Bestand opgeslagen: {p}',whatsNew:'Wat is er nieuw',versionX:'Versie {v}',updBarText:'Nieuwe versie {v} beschikbaar.',updNow:'Bijwerken',updLater:'Later',updDownload:'Downloaden',updPopupPwa:'Er staat een nieuwe versie ({v}) klaar. Nu bijwerken? Je gegevens blijven bewaard.',
@@ -1112,7 +1112,7 @@ function wizB(){ovShow(()=>{
       saveLocal();await doSync(true);wizDone()}catch(err){m.className='msg bad';m.textContent=errMsg(err)}}
 })}
 function wizDone(){ovShow(()=>{ovPage(t('doneTitle'),`<p>${t('doneText')}</p><div class="row"><span class="spacer"></span><button class="btn pri" type="button" id="wEnd">${t('finish')}</button></div>`);$('#wEnd').onclick=ovHide})}
-function inviteFor(user){return t('inviteText',{url:sync.url,user})}
+function inviteFor(user){const d=`https://github.com/${REPO}/releases/latest/download/`;return t('inviteText',{url:sync.url,user,apk:d+'FlotteBF.apk',exe:d+'FlotteBF.exe',guide:SITE+'guide.html'})}
 function usersPage(fromWiz){
   let msg='',lastUser='';
   ovShow(async function draw(){

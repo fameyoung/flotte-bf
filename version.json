@@ -1,12 +1,10 @@
 {
-  "version": "1.3.0",
+  "version": "1.3.1",
   "date": "2026-12-01",
   "fr": [
-    "Nouvelle application Android (APK) à télécharger : voir le guide, partie 3.",
-    "Dans l'application Android, « Exporter » et « Sauvegarde » enregistrent le fichier dans Téléchargements."
+    "L'invitation contient maintenant les liens de téléchargement (Android, Windows) et le guide."
   ],
   "nl": [
-    "Nieuwe Android-app (APK) om te downloaden: zie de handleiding, deel 3.",
-    "In de Android-app slaan \"Exporter\" en \"Sauvegarde\" het bestand op in Downloads."
+    "De uitnodiging bevat nu de downloadlinks (Android, Windows) en de handleiding."
   ]
 }
