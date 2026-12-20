@@ -1,10 +1,14 @@
 {
-  "version": "1.3.1",
-  "date": "2026-12-01",
+  "version": "6.0.13",
+  "date": "2026-12-20",
   "fr": [
-    "L'invitation contient maintenant les liens de téléchargement (Android, Windows) et le guide."
+    "Plus sûr : l’application ne contient plus de mots de passe fixes, sauf pour la démo. Les vrais comptes se connectent uniquement via le serveur."
   ],
   "nl": [
-    "De uitnodiging bevat nu de downloadlinks (Android, Windows) en de handleiding."
-  ]
+    "Veiliger: de app bevat geen vaste wachtwoorden meer, behalve voor de demo. Echte accounts loggen alleen in via de server."
+  ],
+  "sync": "https://flotte.213-136-83-202.sslip.io",
+  "update": "https://flotte.213-136-83-202.sslip.io/releases/version.json",
+  "apk": "https://flotte.213-136-83-202.sslip.io/releases/FlotteBF.apk",
+  "exe": "https://flotte.213-136-83-202.sslip.io/releases/FlotteBF.exe"
 }
