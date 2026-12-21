@@ -49,7 +49,7 @@ window.FBF = (() => {
   const FUELS=['diesel','petrol','lpg','electric'], COLORS=['amber','blue','green','purple','red','cyan'];
   const presetFlags = id => Object.fromEntries(ids.map(key=>[key,PRESETS[id].modules.includes(key)]));
   const widgetDefaults = () => Object.fromEntries(WIDGETS.map(key=>[key,true]));
-  const demo = () => ({...window.FBF_SEED(), modules:presetFlags('roadlog_basic'),widgets:widgetDefaults(),bugs:[],ideas:[],ops:{depots:[],jobs:[],places:{}}});
+  const demo = () => ({...window.FBF_SEED(), modules:presetFlags('roadlog_basic'),widgets:widgetDefaults(),bugs:[],ideas:[],ops:{depots:[],jobs:[],places:{}},trash:[],trashGone:[]});
   const widgetOrderOK = a => Array.isArray(a) && a.length===WIDGETS.length && new Set(a).size===a.length && a.every(x=>WIDGETS.includes(x));
   const flagsOK = (flags, keys) => object(flags) && keys.every(k=>typeof flags[k]==='boolean');
   const gpsUrl = value => {
@@ -93,6 +93,106 @@ window.FBF = (() => {
   const ideaOK = i => nonempty(i.title) && text(i.description) && IDEA_CATS.includes(i.category) && IDEA_STATUSES.includes(i.status) && photoOK(i.photo) && text(i.reply)
     && Array.isArray(i.votes) && i.votes.every(validId) && new Set(i.votes).size===i.votes.length && isDate(i.createdAt) && isDate(i.updatedAt) && (i.authorId==null||validId(i.authorId));
   const geofenceOK = g => nonempty(g.name) && finite(g.lat,-90,90) && finite(g.lon,-180,180) && finite(g.radius,1) && /^#[0-9a-f]{6}$/i.test(g.color??'#3b82f6') && ALERTS.includes(g.alert??'both');
+  /* Prullenbak: verwijderde items blijven 30 dagen terug te zetten (max 200, beperkte omvang). Nieuwste vooraan. */
+  const TRASH_TYPES=['vehicles','drivers','categories','fillups','expenses','recurring','orders','customers','locations','geofences','issues','tariffs','accounts','bugs','ideas'];
+  const TRASH_LIMITS=Object.freeze({days:30,max:200,bytes:1500000});
+  const trashOK = list => Array.isArray(list) && list.every(e=>object(e)&&validId(e.id)&&TRASH_TYPES.includes(e.type)&&validId(e.rowId)&&object(e.data)&&e.data.id===e.rowId&&text(e.at)&&!Number.isNaN(Date.parse(e.at)));
+  const bigValue = v => text(v) && v.startsWith('data:');
+  const pruneTrash = list => {
+    const cut=Date.now()-TRASH_LIMITS.days*864e5;
+    const out=(Array.isArray(list)?list:[]).filter(e=>Date.parse(e.at)>=cut).slice(0,TRASH_LIMITS.max);
+    let size=JSON.stringify(out).length;
+    // Te groot: eerst foto's (data:-velden) van de oudste items loslaten, dan de oudste items zelf.
+    for(let i=out.length-1;i>=0&&size>TRASH_LIMITS.bytes;i--){
+      const e=out[i]; let dropped=false;
+      for(const [k,v] of Object.entries(e.data)) if(bigValue(v)){e.data[k]=null;dropped=true;}
+      if(dropped){e.photoDropped=true;size=JSON.stringify(out).length;}
+    }
+    while(out.length&&size>TRASH_LIMITS.bytes){out.pop();size=JSON.stringify(out).length;}
+    return out;
+  };
+  // Ids van prullenbak-items die zijn teruggezet of definitief gewist. Synct mee, zodat een ander
+  // apparaat ze bij een samenvoeging niet opnieuw in de prullenbak zet. Zelfde bewaartijd als de prullenbak.
+  const goneOK = list => Array.isArray(list) && list.every(g=>object(g)&&validId(g.id)&&text(g.at)&&!Number.isNaN(Date.parse(g.at)));
+  const pruneGone = list => {
+    const cut=Date.now()-TRASH_LIMITS.days*864e5, seen=new Set();
+    return (Array.isArray(list)?list:[]).filter(g=>g&&validId(g.id)&&Date.parse(g.at)>=cut&&!seen.has(g.id)&&seen.add(g.id)).slice(0,1000);
+  };
+  // Eén prullenbak-item per rij: verwijderden twee apparaten dezelfde rij, dan blijft het nieuwste item.
+  const dedupeTrash = list => { const seen=new Set(); return list.filter(e=>{const k=e.type+'\u0000'+e.rowId; if(seen.has(k)) return false; seen.add(k); return true;}); };
+  const newestFirst = (a,b) => String(b.at).localeCompare(String(a.at)) || String(a.id).localeCompare(String(b.id));
+  const settleTrash = s => { const gone=new Set((s.trashGone||[]).map(g=>g.id)); s.trash=pruneTrash(dedupeTrash((s.trash||[]).filter(e=>!gone.has(e.id)).sort(newestFirst))); s.trashGone=pruneGone(s.trashGone); return s; };
+  /* Wie verwijst naar wat (zelfde regels als deleteVehicle/deleteDriver/deleteCustomer/deleteCategory).
+     hard: zolang zo'n rij bestaat, mag het item niet weg. soft: de verwijzing wordt leeg, met een link om terug te zetten. */
+  const REFS = {
+    vehicles:{hard:[['fillups','vehicleId'],['expenses','vehicleId'],['recurring','vehicleId'],['orders','vehicleId'],['issues','vehicleId']],soft:[['drivers','defaultVehicleId'],['accounts','vehicleId']]},
+    drivers:{hard:[['orders','driverId'],['issues','driverId'],['accounts','driverId']],soft:[['vehicles','driverId'],['fillups','driverId']]},
+    customers:{hard:[['orders','customerId']],soft:[]},
+    categories:{hard:[['expenses','categoryId'],['recurring','categoryId']],soft:[]}
+  };
+  // Links in een prullenbak-item: alleen deze (key, veld) per soort mogen bij terugzetten iets invullen.
+  const linkOK = (type,l) => object(l) && (type==='vehicles'&&l.key==='chartVehicles' ? Number.isInteger(l.index)&&l.index>=0
+    : !!REFS[type]?.soft.some(([k,f])=>k===l.key&&f===l.field) && validId(l.id));
+  const relink = (s,e) => {
+    for(const l of Array.isArray(e.links)?e.links:[]){
+      if(!linkOK(e.type,l)) continue;
+      if(l.key==='chartVehicles'){ const cv=s.settings?.chartVehicles; if(Array.isArray(cv)&&!cv.includes(e.rowId)) cv.splice(Math.min(l.index,cv.length),0,e.rowId); continue; }
+      const r=Array.isArray(s[l.key])&&s[l.key].find(x=>x&&x.id===l.id); if(r&&r[l.field]==null) r[l.field]=e.rowId;
+    }
+  };
+  const inUse = (s,e) => (e.type==='categories'&&e.rowId==='fuel') || !!REFS[e.type]?.hard.some(([k,f])=>(s[k]||[]).some(r=>r&&r[f]===e.rowId));
+  // Verwijzingen die nergens meer naartoe wijzen leegmaken (velden die leeg mogen zijn).
+  const looseRefs = s => {
+    const ids=k=>new Set((Array.isArray(s[k])?s[k]:[]).map(r=>r&&r.id));
+    const vIds=ids('vehicles'), dIds=ids('drivers'), cIds=ids('customers');
+    const clear=(k,f,set)=>{ if(Array.isArray(s[k])) s[k].forEach(r=>{ if(r&&r[f]&&!set.has(r[f])) r[f]=null; }); };
+    clear('vehicles','driverId',dIds); clear('fillups','driverId',dIds); clear('issues','driverId',dIds); clear('accounts','driverId',dIds);
+    clear('orders','driverId',dIds); clear('orders','vehicleId',vIds); clear('orders','customerId',cIds);
+    clear('drivers','defaultVehicleId',vIds); clear('accounts','vehicleId',vIds);
+    if(object(s.settings)&&Array.isArray(s.settings.chartVehicles)) s.settings.chartVehicles=s.settings.chartVehicles.filter(id=>vIds.has(id));
+    return s;
+  };
+  /* Na samenvoegen (sync, 409): items in de prullenbak uit hun lijst halen. Wordt een item nog gebruikt
+     (bijv. een tankbeurt op een verwijderd voertuig, offline geboekt), dan verliest de verwijdering: de rij blijft
+     (de nieuwste versie uit de lijst) en het prullenbak-item vervalt. Losse verwijzingen worden leeg, met links. */
+  const settleMerged = s => {
+    // Definitief gewist (op een ander apparaat): de rij gaat ook hier weg, tenzij ze nog gebruikt wordt.
+    const purged=[];
+    for(const g of s.trashGone||[]){
+      if(!object(g)||!g.purged||g.type==='accounts'||!TRASH_TYPES.includes(g.type)||!Array.isArray(s[g.type])) continue;
+      const i=s[g.type].findIndex(r=>r&&r.id===g.rowId); if(i>=0) purged.push({g,i,row:s[g.type].splice(i,1)[0]});
+    }
+    for(let changed=true;changed;){
+      changed=false;
+      for(const p of purged){ if(p.back||!inUse(s,{type:p.g.type,rowId:p.g.rowId})) continue; s[p.g.type].splice(Math.min(p.i,s[p.g.type].length),0,p.row); p.back=true; changed=true; delete p.g.purged; delete p.g.type; delete p.g.rowId; }
+    }
+    const binned=()=>s.trash||[], removed=new Map(), kept=new Set();
+    for(const e of binned()){ const list=s[e.type]; if(!Array.isArray(list)) continue; const i=list.findIndex(r=>r&&r.id===e.rowId); if(i>=0){ removed.set(e.id,list[i]); list.splice(i,1); } }
+    for(let changed=true;changed;){
+      changed=false;
+      for(const e of binned()){
+        if(kept.has(e.id)||!Array.isArray(s[e.type])||!inUse(s,e)) continue;
+        kept.add(e.id); changed=true;
+        if(!s[e.type].some(r=>r&&r.id===e.rowId)) s[e.type].splice(Math.min(Math.max(0,Number(e.index)||0),s[e.type].length),0,clone(removed.get(e.id)||e.data));
+        relink(s,e);
+      }
+    }
+    if(kept.size){ s.trash=binned().filter(e=>!kept.has(e.id)); const at=new Date().toISOString(); s.trashGone=pruneGone([...[...kept].map(id=>({id,at})),...(s.trashGone||[])]); }
+    for(const e of binned()){
+      const add=l=>{ e.links=[...(Array.isArray(e.links)?e.links:[]),l].slice(0,50); };
+      for(const [k,f] of REFS[e.type]?.soft||[]) (s[k]||[]).forEach(r=>{ if(r&&r[f]===e.rowId){ r[f]=null; add({key:k,id:r.id,field:f}); } });
+      const cv=s.settings?.chartVehicles; if(e.type==='vehicles'&&Array.isArray(cv)){ const ci=cv.indexOf(e.rowId); if(ci>=0){ cv.splice(ci,1); add({key:'chartVehicles',index:ci}); } }
+    }
+    // Er moet een actieve beheerder blijven: anders verliest de verwijdering van de nieuwste beheerder.
+    if(Array.isArray(s.accounts)&&!s.accounts.some(a=>a&&a.status==='active'&&a.perms?.admin)){
+      const e=binned().find(x=>x.type==='accounts'&&x.data?.status==='active'&&x.data?.perms?.admin);
+      if(e){ s.accounts.push(clone(e.data)); s.trash=binned().filter(x=>x!==e); s.trashGone=pruneGone([{id:e.id,at:new Date().toISOString()},...(s.trashGone||[])]); }
+    }
+    if(Array.isArray(s.accounts)&&!s.accounts.some(a=>a&&a.id===s.currentAccountId)) s.currentAccountId=(s.accounts.find(a=>a&&a.status==='active'&&a.perms?.admin)||s.accounts[0])?.id;
+    return looseRefs(s);
+  };
+  // Zelfde controle als ophalen/import: is dit doc geldig?
+  const docOK = doc => { try { return backupOK(migrate(clone(doc))); } catch { return false; } };
   const backupOK = s => {
     if(!object(s)||s.version!==3||!settingsOK(s.settings)||!flagsOK(s.modules,ids)||!flagsOK(s.widgets,WIDGETS)||!flowOK(s.flow)) return false;
     if(!validRows(s.vehicles,vehicleOK)||!validRows(s.drivers,driverOK)||!validRows(s.categories,catOK)) return false;
@@ -108,7 +208,7 @@ window.FBF = (() => {
       && validRows(s.issues,i=>vs.has(i.vehicleId) && (!i.driverId||ds.has(i.driverId)) && ISSUE_TYPES.includes(i.type) && PRIORITIES.includes(i.priority) && ISSUE_STATUSES.includes(i.status) && nonempty(i.title) && xof(i.cost) && isDate(i.date) && photoOK(i.photo))
       && validRows(s.invoices,i=>xof(i.amount) && isDate(i.date) && isDate(i.dueDate) && INVOICE_STATUSES.includes(i.status))
       && validRows(s.geofences,geofenceOK) && validRows(s.bugs,bugOK) && validRows(s.ideas,ideaOK)
-      && xof(s.gpsTick);
+      && xof(s.gpsTick) && trashOK(s.trash) && (s.trashGone===undefined||goneOK(s.trashGone));
   };
   const CITYPOS=Object.fromEntries(CITIES.map(c=>[c.name,c]));
   const cityByText = txt => {const a=foldS(txt);return CITIES.find(c=>a===foldS(c.name))||CITIES.find(c=>a.includes(foldS(c.name)))||null;};
@@ -150,6 +250,8 @@ window.FBF = (() => {
     for(const k of ['customers','locations','tariffs','issues','accounts']) if(!Array.isArray(s[k])) s[k]=clone(seed[k]);
     if(!Array.isArray(s.geofenceEvents)) s.geofenceEvents=[];
     for(const k of ['bugs','ideas']) if(!Array.isArray(s[k])) s[k]=[];
+    if(!Array.isArray(s.trash)) s.trash=[];
+    if(!Array.isArray(s.trashGone)) s.trashGone=[];
     if(!text(s.currentAccountId)) s.currentAccountId=(s.accounts.find(a=>a.perms?.admin)||s.accounts[0])?.id??'a1';
     const vs=Array.isArray(s.vehicles)?s.vehicles:[];
     if(Array.isArray(s.drivers)) for(const d of s.drivers){d.licenseNo??='';d.licenseExpiry??=null;d.defaultVehicleId??=vs.find(v=>v.driverId===d.id)?.id??null;d.status??='active';}
@@ -163,8 +265,8 @@ window.FBF = (() => {
     // Herstel verwijzingen naar verwijderde voertuigen/chauffeurs (bijv. na een lege-vloot-import).
     const vIds=new Set(vs.map(v=>v.id)), dIds=new Set((s.drivers||[]).map(d=>d.id));
     s.issues=s.issues.filter(i=>vIds.has(i.vehicleId)); s.issues.forEach(i=>{if(i.driverId&&!dIds.has(i.driverId))i.driverId=null;});
-    s.accounts.forEach(a=>{if(a.driverId&&!dIds.has(a.driverId))a.driverId=null;if(a.vehicleId&&!vIds.has(a.vehicleId))a.vehicleId=null;});
-    if(Array.isArray(s.drivers)) s.drivers.forEach(d=>{if(d.defaultVehicleId&&!vIds.has(d.defaultVehicleId))d.defaultVehicleId=null;});
+    // Ook vehicles.driverId, fillups.driverId, opdrachten en grafiekvoertuigen (bijv. chauffeur verwijderd door de verkeersleider).
+    looseRefs(s);
     s.schema=35; return s;
   };
   let storeKey = KEY;
@@ -177,6 +279,7 @@ window.FBF = (() => {
     try { const saved = migrate(JSON.parse(localStorage.getItem(KEY))); if (backupOK(saved)) state = saved; } catch { /* Start clean if storage is unavailable or malformed. */ }
     if (!state) { state = demo(); state.modules = presetFlags('bare'); }
   }
+  settleTrash(state);
   const listeners=new Set();
   const dict=(lang,key)=>window.FBF_I18N_UI?.[lang]?.[key]??window.FBF_I18N?.[lang]?.[key]??window.FBF_I18N_EXTRA?.[lang]?.[key];
   const t = (key,vars={}) => {
@@ -203,7 +306,14 @@ window.FBF = (() => {
     if(i<0) s[key].push(v); else s[key][i]=v;
     return v;
   });
-  const del = (key,id) => {find(key,id); transaction(key,s=>{s[key]=s[key].filter(x=>x.id!==id);});};
+  const who = () => {const a=currentAccount();return a?{id:a.id,name:a.name}:null;};
+  // Verwijderen = naar de prullenbak; links onthoudt koppelingen die bij verwijderen leeg werden.
+  const toTrash = (s,key,id,links=[]) => {
+    const i=s[key].findIndex(x=>x.id===id), item=s[key][i];
+    s[key].splice(i,1);
+    s.trash=pruneTrash([{id:uid(),type:key,rowId:id,index:i,data:clone(item),at:new Date().toISOString(),by:who(),...(links.length?{links}:{})},...(s.trash||[])]);
+  };
+  const del = (key,id) => {find(key,id); transaction(key,s=>{toTrash(s,key,id);});};
   // Eén notatie in NL én FR: spatie (vaste spatie) als duizendtalscheiding, komma als decimaalteken.
   const fmtNum = (n,d=0) => new Intl.NumberFormat('fr-FR',{minimumFractionDigits:d,maximumFractionDigits:d}).format(Number(n)||0).replace(/[\u202f\u00a0]/g,'\u00a0');
   const displayMoney = (n,c) => c==='EUR'?fmtNum(n/state.settings.eurRate,2)+' €':fmtNum(Math.round(n))+' FCFA';
@@ -227,7 +337,13 @@ window.FBF = (() => {
   const deleteVehicle = id => {
     find('vehicles',id);
     if(['fillups','expenses','recurring','orders','issues'].some(key=>state[key].some(r=>r.vehicleId===id))) err('vehicleInUse');
-    transaction('vehicles',s=>{s.vehicles=s.vehicles.filter(v=>v.id!==id);s.settings.chartVehicles=s.settings.chartVehicles.filter(x=>x!==id);s.drivers.forEach(d=>{if(d.defaultVehicleId===id)d.defaultVehicleId=null;});s.accounts.forEach(a=>{if(a.vehicleId===id)a.vehicleId=null;});});
+    transaction('vehicles',s=>{
+      const links=[];const ci=s.settings.chartVehicles.indexOf(id);if(ci>=0)links.push({key:'chartVehicles',index:ci});
+      s.settings.chartVehicles=s.settings.chartVehicles.filter(x=>x!==id);
+      s.drivers.forEach(d=>{if(d.defaultVehicleId===id){d.defaultVehicleId=null;links.push({key:'drivers',id:d.id,field:'defaultVehicleId'});}});
+      s.accounts.forEach(a=>{if(a.vehicleId===id){a.vehicleId=null;links.push({key:'accounts',id:a.id,field:'vehicleId'});}});
+      toTrash(s,'vehicles',id,links);
+    });
   };
   const bounds = (period='month',offset=0) => {
     if(period==='all') return [-Infinity,Infinity];
@@ -459,7 +575,12 @@ window.FBF = (() => {
   const deleteDriver = id => {
     find('drivers',id);
     if(state.orders.some(o=>o.driverId===id)||state.issues.some(i=>i.driverId===id)||state.accounts.some(a=>a.driverId===id)) err('driverInUse');
-    transaction('drivers',s=>{s.drivers=s.drivers.filter(d=>d.id!==id);s.vehicles.forEach(v=>{if(v.driverId===id)v.driverId=null;});s.fillups.forEach(f=>{if(f.driverId===id)f.driverId=null;});});
+    transaction('drivers',s=>{
+      const links=[];
+      s.vehicles.forEach(v=>{if(v.driverId===id){v.driverId=null;links.push({key:'vehicles',id:v.id,field:'driverId'});}});
+      s.fillups.forEach(f=>{if(f.driverId===id){f.driverId=null;links.push({key:'fillups',id:f.id,field:'driverId'});}});
+      toTrash(s,'drivers',id,links);
+    });
   };
   const saveCustomer = data => {
     const c=merged('customers',data,{contact:'',phone:'',address:'',paymentDays:30});
@@ -590,7 +711,7 @@ window.FBF = (() => {
   const deleteAccount = id => {
     find('accounts',id);
     if(!activeAdmins(state.accounts.filter(x=>x.id!==id)).length) err('lastAdmin');
-    transaction('accounts',s=>{s.accounts=s.accounts.filter(x=>x.id!==id);if(s.currentAccountId===id||!row('accounts',s.currentAccountId,s))s.currentAccountId=activeAdmins(s.accounts)[0].id;});
+    transaction('accounts',s=>{toTrash(s,'accounts',id);if(s.currentAccountId===id||!row('accounts',s.currentAccountId,s))s.currentAccountId=activeAdmins(s.accounts)[0].id;});
   };
   const switchAccount = (id,pin) => {
     const a=row('accounts',id);
@@ -717,6 +838,27 @@ window.FBF = (() => {
     if(format==='md') return `# FlotteBF — ${t('nav.ideas')}\n\n`+list.map(ideaMarkdown).join('\n\n');
     return err('invalid');
   };
+  const trashList = () => pruneTrash(clone(state.trash||[]));
+  // Terugzetten: zelfde plek, koppelingen terug, en daarna moet de hele staat geldig zijn (zoals bij aanmaken/import).
+  const restoreTrash = id => {
+    const e=(state.trash||[]).find(x=>x.id===id); if(!e) err('notFound');
+    if(state[e.type].some(x=>x.id===e.rowId)) err('trashExists');
+    return transaction('trash',s=>{
+      const list=s[e.type]; list.splice(Math.min(Math.max(0,Number(e.index)||0),list.length),0,clone(e.data));
+      relink(s,e); // alleen links die bij deze soort horen (zie REFS); vreemde links doen niets
+      // Een account wees misschien naar een chauffeur of voertuig dat intussen weg is: die koppeling leegmaken.
+      if(e.type==='accounts'){ const a=row('accounts',e.rowId,s); if(a.driverId&&!s.drivers.some(d=>d.id===a.driverId)) a.driverId=null; if(a.vehicleId&&!s.vehicles.some(v=>v.id===a.vehicleId)) a.vehicleId=null; }
+      s.trash=s.trash.filter(x=>x.id!==id);
+      s.trashGone=pruneGone([{id,at:new Date().toISOString()},...(s.trashGone||[])]);
+      if(!backupOK(s)) err('trashRefs');
+      return {type:e.type,id:e.rowId};
+    });
+  };
+  // Definitief gewist: ook soort en rij-id onthouden (purged), zodat een apparaat dat achterliep de rij bij
+  // samenvoegen niet terugbrengt (zie settleMerged).
+  const gone = (s,ids) => { const at=new Date().toISOString(), by=new Map((s.trash||[]).map(e=>[e.id,e])); s.trashGone=pruneGone([...ids.map(id=>{const e=by.get(id);return e&&e.type!=='accounts'?{id,at,purged:true,type:e.type,rowId:e.rowId}:{id,at};}),...(s.trashGone||[])]); };
+  const purgeTrash = id => {if(!(state.trash||[]).some(x=>x.id===id)) err('notFound'); transaction('trash',s=>{gone(s,[id]);s.trash=s.trash.filter(x=>x.id!==id);});};
+  const emptyTrash = () => transaction('trash',s=>{gone(s,(s.trash||[]).map(e=>e.id));s.trash=[];});
   const flags = (key,valid) => (id,v) => {if(!valid.includes(id)||typeof v!=='boolean') err('invalid');transaction(key,s=>{s[key][id]=v;});};
   const recActive = (id,active) => {find('recurring',id);transaction('recurring',s=>{row('recurring',id,s).active=active;});};
   return Object.freeze({
@@ -726,6 +868,7 @@ window.FBF = (() => {
     issues,saveIssue,deleteIssue:id=>del('issues',id),bookIssueExpense,tariffs:()=>clone(state.tariffs),saveTariff,deleteTariff:id=>del('tariffs',id),calcOrderPrice,
     logError,errorLog:()=>errLog.map(e=>({...e})),bugContext,bugs,saveBug,setBugStatus,deleteBug:id=>del('bugs',id),bugExport,BUG_STATUSES,
     IDEA_STATUSES,IDEA_CATS,ideas,saveIdea,voteIdea,setIdeaStatus,deleteIdea,ideaExport,canEditIdea:id=>canEditIdea(find('ideas',id)),
+    TRASH_TYPES,TRASH_LIMITS,trash:trashList,lastTrash:()=>trashList()[0]??null,restoreTrash,purgeTrash,emptyTrash,trashGone:()=>clone(state.trashGone||[]),settleMerged:doc=>settleMerged(doc),docOK,TRASH_REFS:REFS,
     setDriverStep,savePod,accounts:()=>clone(state.accounts),saveAccount,deleteAccount,currentAccount,switchAccount,can,resetWidgetLayout,
     get:()=>clone(state),subscribe:fn=>{if(typeof fn!=='function') err('invalid');listeners.add(fn);return ()=>listeners.delete(fn);},t,fmtMoney,fmtNum,
     fmtDate:d=>isDate(d)?new Intl.DateTimeFormat(state.settings.lang==='en'?'en-US':state.settings.lang==='nl'?'nl-NL':'fr-FR',{timeZone:'UTC',day:'2-digit',month:'2-digit',year:'numeric'}).format(new Date(d)):'',
@@ -747,7 +890,7 @@ window.FBF = (() => {
     geofences:()=>state.geofences.map(g=>({color:'#3b82f6',alert:'both',...clone(g)})),livePositions,tickGps:()=>{transaction('gps',s=>{s.gpsTick=(s.gpsTick+1)%200;});return livePositions();},
     unassignedOrders:()=>clone(state.orders.filter(availableOrder)),assignOrders,ledger,testGpsServer,
     exportJSON:()=>JSON.stringify(state,null,2),importJSON:str=>{
-      let incoming;try {incoming=migrate(JSON.parse(str));if(!backupOK(incoming)) return {ok:false,error:t('err.version')};} catch {return {ok:false,error:t('err.version')};}
+      let incoming;try {incoming=migrate(JSON.parse(str));if(!backupOK(incoming)) return {ok:false,error:t('err.version')};settleTrash(incoming);} catch {return {ok:false,error:t('err.version')};}
       try {transaction('import',s=>{Object.assign(s,incoming);});return {ok:true};} catch(e) {return {ok:false,error:e.message};}
     },exportCSV,whatsappSummary:(p='month')=>{const s=periodStats(p);return `FlotteBF — ${t('period.'+p)}\n${t('common.total')}: ${fmtMoney(s.total)}\n${t('widget.fuel')}: ${fmtMoney(s.fuel)}\n${t('widget.expenses')}: ${fmtMoney(s.expenses)}`;},
     resetDemo:()=>{ if(storeKey!==DEMO_KEY) return; transaction('reset',s=>{const lang=s.settings.lang, theme=s.settings.theme; for(const k of Object.keys(s)) delete s[k]; Object.assign(s,demo()); s.settings.lang=lang; s.settings.theme=theme;}); },

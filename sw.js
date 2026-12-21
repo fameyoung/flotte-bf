@@ -1,5 +1,5 @@
 /* FlotteBF Pro v4 — shell cache. Alleen eigen bestanden. Netwerk eerst, cache als terugval. */
-const VERSION='6.0.13';
+const VERSION='6.0.14';
 const CACHE = 'flottebf-v4-'+VERSION;
 const V = '?v='+VERSION;
 const SHELL = ['./', './index.html', './manifest.webmanifest', './version.json', './changelog.json', './icons/icon-192.png', './icons/icon-512.png', './assets/apple-touch-icon.png', './i18n/mos.json', './i18n/dyu.json',

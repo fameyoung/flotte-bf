@@ -139,7 +139,7 @@
       U.delegate(root, 'click', '[data-act]', el => { const id = el.dataset.act;
         if (id === 'checkoff') { try { const r = f.checkOffRecurring(el.dataset.id); U.toast(t('msg.checkedOff', { title: r.title, date: U.fmtDate(r.nextDate) })); } catch (e) { U.err(e); } }
         else if (id === 'editrec') { const r = f.recurring().find(x => x.id === el.dataset.id); if (r) Fo.recurring(r); }
-        else if (id === 'stoprec') U.confirm({ title: t('due.stopTitle'), message: t('due.stopMsg'), ok: t('due.stop'), danger: true }).then(ok => { if (ok) { try { f.stopRecurring(el.dataset.id); U.toast(t('msg.stopped')); } catch (e) { U.err(e); } } });
+        else if (id === 'stoprec') U.confirm({ title: t('due.stopTitle'), message: t('due.stopMsg'), ok: t('due.stop'), danger: true, undo: 'resume' }).then(ok => { if (ok) { try { f.stopRecurring(el.dataset.id); U.toast(t('msg.stopped')); } catch (e) { U.err(e); } } });
       });
       U.bindDd(root, (dd, val) => { if (dd === 'period') { f.updateSettings({ period: val }); } else if (dd === 'chartvals') { U.prefs.chartVals = val; U.savePrefs(); U.refresh(); } });
     }
@@ -209,7 +209,7 @@
         if (a === 'add') Fo.vehicle(null);
         else if (a === 'edit') Fo.vehicle(U.veh(id));
         else if (a === 'archive') U.confirm({ title: t('veh.archive'), message: t('veh.archiveMsg'), ok: t('veh.archive') }).then(ok => { if (ok) { f.archiveVehicle(id); U.toast(t('msg.archived')); } });
-        else if (a === 'delete') U.confirm({ title: t('veh.delete'), message: t('veh.deleteMsg'), ok: t('a.delete'), danger: true }).then(ok => { if (ok) { try { f.deleteVehicle(id); U.toast(t('msg.deleted')); } catch (e) { U.err(e); } } });
+        else if (a === 'delete') U.confirm({ title: t('veh.delete'), message: t('veh.deleteMsg'), ok: t('a.delete'), danger: true, undo: 'trash' }).then(ok => { if (ok) { try { f.deleteVehicle(id); U.toastDeleted(); } catch (e) { U.err(e); } } });
         else if (a === 'unarchive') { try { f.saveVehicle({ id, archived: false }); U.toast(t('msg.unarchived')); } catch (e) { U.err(e); } }
       });
     }
@@ -244,7 +244,7 @@
     },
     after(root, ctx) {
       const f = F(), v = U.veh(ctx.id);
-      U.bindDd(root, (dd, val) => { if (dd === 'period') f.updateSettings({ period: val }); else if (dd === 'vmore') { if (val === 'edit') Fo.vehicle(v); else if (val === 'archive') U.confirm({ title: t('veh.archive'), message: t('veh.archiveMsg'), ok: t('veh.archive') }).then(ok => { if (ok) { f.archiveVehicle(v.id); U.go('#/vehicles'); } }); else if (val === 'delete') U.confirm({ title: t('veh.delete'), message: t('veh.deleteMsg'), ok: t('a.delete'), danger: true }).then(ok => { if (ok) { try { f.deleteVehicle(v.id); U.toast(t('msg.deleted')); U.go('#/vehicles'); } catch (e) { U.err(e); } } }); } });
+      U.bindDd(root, (dd, val) => { if (dd === 'period') f.updateSettings({ period: val }); else if (dd === 'vmore') { if (val === 'edit') Fo.vehicle(v); else if (val === 'archive') U.confirm({ title: t('veh.archive'), message: t('veh.archiveMsg'), ok: t('veh.archive') }).then(ok => { if (ok) { f.archiveVehicle(v.id); U.go('#/vehicles'); } }); else if (val === 'delete') U.confirm({ title: t('veh.delete'), message: t('veh.deleteMsg'), ok: t('a.delete'), danger: true, undo: 'trash' }).then(ok => { if (ok) { try { f.deleteVehicle(v.id); U.toastDeleted(); U.go('#/vehicles'); } catch (e) { U.err(e); } } }); } });
     }
   };
 
@@ -302,7 +302,7 @@
       form.addEventListener('input', e => { const n = e.target.name; if (n === 'total') st.last = 'total'; else if (n === 'qty' || n === 'price') st.last = n; if (n === 'total' || n === 'qty' || n === 'price' || n === 'odometer') recalc(); });
       form.addEventListener('change', e => { if (e.target.name === 'fullTank') recalc(); if (e.target.name === 'vehicleSel') U.go(`#/fillup?vehicle=${encodeURIComponent(e.target.value)}`); if (e.target.matches('[data-photo],[data-photo-file]') && e.target.files && e.target.files[0]) { U.readFile(e.target.files[0]).then(U.shrinkImage).then(url => { st.photo = url; U.refreshKeep('#fillForm'); }); } });
       U.delegate(root, 'click', '[data-photo-del]', () => { st.photo = null; U.refreshKeep('#fillForm'); });
-      U.delegate(root, 'click', '[data-del]', () => U.confirm({ title: t('fill.delete'), message: t('fill.deleteMsg'), ok: t('a.delete'), danger: true }).then(ok => { if (ok) { f.deleteFillup(existing.id); U.toast(t('msg.deleted')); U.go(`#/vehicle/${vid}`); } }));
+      U.delegate(root, 'click', '[data-del]', () => U.confirm({ title: t('fill.delete'), message: t('fill.deleteMsg'), ok: t('a.delete'), danger: true, undo: 'trash' }).then(ok => { if (ok) { f.deleteFillup(existing.id); U.toastDeleted(); U.go(`#/vehicle/${vid}`); } }));
       form.addEventListener('submit', e => {
         e.preventDefault(); const val = U.formVals(form);
         try {
@@ -348,7 +348,7 @@
       form.addEventListener('change', e => { if (e.target.name === 'vehicleSel') U.go(`#/expense?vehicle=${encodeURIComponent(e.target.value)}`); if (e.target.matches('[data-photo],[data-photo-file]') && e.target.files && e.target.files[0]) { U.readFile(e.target.files[0]).then(U.shrinkImage).then(url => { st.photo = url; U.refreshKeep('#expForm'); }); } });
       U.delegate(root, 'click', '[data-cat]', el => { st.cat = el.dataset.cat; form.querySelectorAll('[data-cat]').forEach(b => { const on = b === el; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); }); });
       U.delegate(root, 'click', '[data-photo-del]', () => { st.photo = null; U.refreshKeep('#expForm'); });
-      U.delegate(root, 'click', '[data-del]', () => U.confirm({ title: t('exp.delete'), message: t('exp.deleteMsg'), ok: t('a.delete'), danger: true }).then(ok => { if (ok) { f.deleteExpense(existing.id); U.toast(t('msg.deleted')); U.go(`#/vehicle/${vid}`); } }));
+      U.delegate(root, 'click', '[data-del]', () => U.confirm({ title: t('exp.delete'), message: t('exp.deleteMsg'), ok: t('a.delete'), danger: true, undo: 'trash' }).then(ok => { if (ok) { f.deleteExpense(existing.id); U.toastDeleted(); U.go(`#/vehicle/${vid}`); } }));
       form.addEventListener('submit', e => {
         e.preventDefault(); const val = U.formVals(form);
         try { if (!val.date) throw new Error(t('err.date')); f.saveExpense({ id: existing ? existing.id : undefined, vehicleId: vid, date: val.date, categoryId: st.cat, amount: Math.round(U.toXof(U.num(val.amount))), note: val.note.trim(), photo: st.photo }); U.toast(t('msg.savedExpense')); U.go(afterEntry(f,vid,!!existing)); } catch (err) { U.err(err); }
@@ -389,7 +389,7 @@
       U.bindSeg(root, (name, val) => { st[name] = val; U.refresh(); });
       U.delegate(root, 'click', '[data-clear]', () => { Object.assign(st, { q: '', type: '', vehicleId: '', categoryId: '', period: 'all' }); U.refresh(); });
       U.delegate(root, 'click', '[data-more]', () => { U.prefs.histLimit += 30; U.savePrefs(); upd(); });
-      U.delegate(root, 'click', '[data-del]', el => { const id = el.dataset.del, fill = el.dataset.type === 'fillup'; U.confirm({ title: t('a.delete'), message: fill ? t('fill.deleteMsg') : t('exp.deleteMsg'), ok: t('a.delete'), danger: true }).then(ok => { if (ok) { try { if (fill) f.deleteFillup(id); else f.deleteExpense(id); U.toast(t('msg.deleted')); } catch (e) { U.err(e); } } }); });
+      U.delegate(root, 'click', '[data-del]', el => { const id = el.dataset.del, fill = el.dataset.type === 'fillup'; U.confirm({ title: t('a.delete'), message: fill ? t('fill.deleteMsg') : t('exp.deleteMsg'), ok: t('a.delete'), danger: true, undo: 'trash' }).then(ok => { if (ok) { try { if (fill) f.deleteFillup(id); else f.deleteExpense(id); U.toastDeleted(); } catch (e) { U.err(e); } } }); });
     }
   };
 

@@ -65,9 +65,9 @@
     U.delegate(host, 'click', '[data-geo-edit]', (el, e) => { e.stopPropagation(); const x = F().geofences().find(y => y.id === el.dataset.geoEdit); if (!x) return; Object.assign(g, { id: x.id, name: x.name, lat: x.lat, lon: x.lon, km: String(+(x.radius / 1000).toFixed(2)), color: x.color || GEO_COLORS[0], alert: x.alert || 'both' }); rerender(); if (h) h.focus(x.lat, x.lon, 12); });
     U.delegate(host, 'click', '[data-geo-del]', (el, e) => {
       e.stopPropagation(); const x = F().geofences().find(y => y.id === el.dataset.geoDel); if (!x) return;
-      U.confirm({ title: t('geo.delTitle'), message: t('geo.delMsg', { name: x.name }), ok: t('a.delete'), danger: true }).then(ok => {
+      U.confirm({ title: t('geo.delTitle'), message: t('geo.delMsg', { name: x.name }), ok: t('a.delete'), danger: true, undo: 'trash' }).then(ok => {
         if (!ok) return;
-        try { if (!F().deleteGeofence) throw new Error(t('geo.noApi')); F().deleteGeofence(x.id); if (g.id === x.id) g.id = null; U.toast(t('geo.deleted')); } catch (err) { U.err(err); }
+        try { if (!F().deleteGeofence) throw new Error(t('geo.noApi')); F().deleteGeofence(x.id); if (g.id === x.id) g.id = null; U.toastDeleted(t('geo.deleted')); } catch (err) { U.err(err); }
       });
     });
     U.delegate(host, 'click', '[data-geo-focus]', el => { const x = F().geofences().find(y => y.id === el.dataset.geoFocus); if (x && h) h.focus(x.lat, x.lon, 12); });

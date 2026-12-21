@@ -93,7 +93,7 @@
       U.delegate(root, 'click', '[data-add-ord]', el => Fo.order(null, el.dataset.addOrd));
       U.delegate(root, 'click', '[data-edit-ord]', el => Fo.order(f.orders().find(o => o.id === el.dataset.editOrd)));
       U.delegate(root, 'click', '[data-move]', el => { const o = f.orders().find(x => x.id === el.dataset.move); const i = f.ORDER_STATUSES.indexOf(o.status), n = f.ORDER_STATUSES[i + +el.dataset.dir]; if (n) { try { f.moveOrder(o.id, n); U.toast(t('msg.moved', { id: o.trackingId, status: t('status.' + n) })); } catch (e) { U.err(e); } } });
-      U.delegate(root, 'click', '[data-del-ord]', el => { const o = f.orders().find(x => x.id === el.dataset.delOrd); U.confirm({ title: t('trips.deleteOrder'), message: t('trips.deleteOrderMsg', { id: o ? o.trackingId : '' }), ok: t('a.delete'), danger: true }).then(ok => { if (ok) { try { f.deleteOrder(el.dataset.delOrd); U.toast(t('msg.deleted')); } catch (e) { U.err(e); } } }); });
+      U.delegate(root, 'click', '[data-del-ord]', el => { const o = f.orders().find(x => x.id === el.dataset.delOrd); U.confirm({ title: t('trips.deleteOrder'), message: t('trips.deleteOrderMsg', { id: o ? o.trackingId : '' }), ok: t('a.delete'), danger: true, undo: 'trash' }).then(ok => { if (ok) { try { f.deleteOrder(el.dataset.delOrd); U.toastDeleted(); } catch (e) { U.err(e); } } }); });
       U.delegate(root, 'change', '[data-status-ord]', el => { try { f.moveOrder(el.dataset.statusOrd, el.value); U.toast(t('msg.saved')); } catch (e) { U.err(e); } });
       const bw = root.querySelector('.board-wrap');
       if (bw) {
@@ -180,8 +180,8 @@
       U.delegate(root, 'click', '[data-flow-tidy]', () => { tidy(st.flow); U.refresh(); });
       U.delegate(root, 'click', '[data-zoom]', el => { const z = el.dataset.zoom; st.zoom = z === 'in' ? Math.min(2.5, st.zoom * 1.25) : z === 'out' ? Math.max(.5, st.zoom / 1.25) : 1; U.refresh(); });
       U.delegate(root, 'click', '[data-fsel-clear]', () => { st.sel = null; U.refresh(); });
-      U.delegate(root, 'click', '[data-node-del]', () => { const id = st.sel; st.flow.nodes = st.flow.nodes.filter(n => n.id !== id); st.flow.edges = st.flow.edges.filter(e => e.from !== id && e.to !== id); st.sel = null; U.toast(t('flow.stepDeleted')); U.refresh(); });
-      U.delegate(root, 'click', '[data-edge-del]', el => { st.flow.edges.splice(+el.dataset.edgeDel, 1); U.refresh(); });
+      U.delegate(root, 'click', '[data-node-del]', () => U.confirm({ title: t('flow.deleteStep'), message: t('flow.deleteStepMsg'), ok: t('a.delete'), danger: true, undo: 'draft' }).then(ok => { if (!ok) return; const id = st.sel; st.flow.nodes = st.flow.nodes.filter(n => n.id !== id); st.flow.edges = st.flow.edges.filter(e => e.from !== id && e.to !== id); st.sel = null; U.toast(t('flow.stepDeleted')); U.refresh(); }));
+      U.delegate(root, 'click', '[data-edge-del]', el => { const i = +el.dataset.edgeDel; U.confirm({ title: t('flow.deleteLink'), message: t('flow.deleteLinkMsg'), ok: t('a.delete'), danger: true, undo: 'draft' }).then(ok => { if (ok) { st.flow.edges.splice(i, 1); U.refresh(); } }); });
       const svg = root.querySelector('#flowSvg');
       if (svg) {
         const toSvg = (cx, cy) => { const p = svg.createSVGPoint(); p.x = cx; p.y = cy; return p.matrixTransform(svg.getScreenCTM().inverse()); };

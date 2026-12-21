@@ -352,13 +352,15 @@
     return true;
   }
   function wipeDemo() {
-    if (!confirm(t('tour.wipeAsk'))) return;
-    try { F().resetClean(); } catch (e) { /* leeg */ }
-    localStorage.setItem('flottebf.demo', '0');
-    localStorage.setItem('flottebf.tourDone', '1');
-    localStorage.removeItem('flottebf.seenTutorials');
-    location.hash = '#/dashboard';
-    location.reload();
+    U.confirm({ title: t('tour.clean'), message: t('tour.wipeAsk'), ok: t('tour.clean'), danger: true }).then(ok => {
+      if (!ok) return;
+      try { F().resetClean(); } catch (e) { /* leeg */ }
+      localStorage.setItem('flottebf.demo', '0');
+      localStorage.setItem('flottebf.tourDone', '1');
+      localStorage.removeItem('flottebf.seenTutorials');
+      location.hash = '#/dashboard';
+      location.reload();
+    });
   }
   function seenTutorials() { try { return JSON.parse(localStorage.getItem('flottebf.seenTutorials') || '{}'); } catch { return {}; } }
   function markSeen(id) { const box = seenTutorials(); box[id] = 1; localStorage.setItem('flottebf.seenTutorials', JSON.stringify(box)); }
@@ -419,13 +421,14 @@
     } catch { /* offline */ }
   }
   U.reportFeedback = function () {
-    let kind = 'bug', photo = null;
+    let kind = 'bug', photo = null, sending = false;
     U.dialog({
       title: t('fb.report'),
-      body: `<div class="seg" data-testid="fb-kind"><button type="button" class="on" data-fb-kind="bug">${esc(t('fb.problem'))}</button><button type="button" data-fb-kind="idea">${esc(t('fb.idea'))}</button></div><textarea class="input" data-testid="fb-text" rows="4" maxlength="2000" placeholder="${esc(t('fb.text'))}"></textarea><div class="photo-row"><label class="btn btn-ghost btn-sm file-btn">${icon('camera')}<span>${esc(t('photo.camera'))}</span><input type="file" accept="image/*" capture="environment" data-fb-photo></label><label class="btn btn-ghost btn-sm file-btn">${icon('upload')}<span>${esc(t('photo.file'))}</span><input type="file" accept="image/*" data-fb-file></label><img class="photo-prev" data-fb-prev hidden alt=""></div>`,
-      actions: [{ label: t('a.cancel') }, { label: t('fb.send'), kind: 'btn-primary', onClick: async dlg => {
+      body: `${isDemoNow() ? '' : `<p class="muted small" data-testid="fb-team">${esc(t('fb.team'))}</p>`}<div class="seg" data-testid="fb-kind"><button type="button" class="on" data-fb-kind="bug">${esc(t('fb.problem'))}</button><button type="button" data-fb-kind="idea">${esc(t('fb.idea'))}</button></div><textarea class="input" data-testid="fb-text" rows="4" maxlength="2000" placeholder="${esc(t('fb.text'))}"></textarea><div class="photo-row"><label class="btn btn-ghost btn-sm file-btn">${icon('camera')}<span>${esc(t('photo.camera'))}</span><input type="file" accept="image/*" capture="environment" data-fb-photo></label><label class="btn btn-ghost btn-sm file-btn">${icon('upload')}<span>${esc(t('photo.file'))}</span><input type="file" accept="image/*" data-fb-file></label><img class="photo-prev" data-fb-prev hidden alt=""></div>`,
+      // close:false: het venster sluit pas als het versturen lukte; mislukt het, dan blijft de tekst staan.
+      actions: [{ label: t('a.cancel') }, { label: t('fb.send'), kind: 'btn-primary', close: false, onClick: async (dlg, close) => {
         const text = dlg.querySelector('[data-testid=fb-text]').value.trim();
-        if (!text) return false;
+        if (!text || sending) return false;
         const acc = F().currentAccount ? F().currentAccount() : null;
         const payload = { kind: kind === 'idea' ? 'idea' : 'bug', title: text.slice(0, 80), body: text, photo, screen: location.hash, version: (window.FBF_BUILD && FBF_BUILD.version) || '', platform: window.FlotteAndroid ? 'android' : (window.__TAURI_INTERNALS__ ? 'windows' : 'web'), role: acc ? acc.role : '', errors: F().errorLog ? F().errorLog().slice(-8) : [] };
         if (isDemoNow()) {
@@ -435,10 +438,15 @@
             localStorage.setItem('flottebf.demoFeedback', JSON.stringify(box.slice(-20)));
           } catch { /* lokaal genoteerd */ }
           U.toast(t('fb.sent'));
+          close();
           return;
         }
-        try { await fetch(VPS + '/api/feedback', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) }); } catch { /* lokaal genoteerd */ }
-        U.toast(t('fb.sent'));
+        // Alleen "verstuurd" als de server het echt aannam; anders een eerlijke melding.
+        let res = null;
+        sending = true;
+        try { res = await fetch(VPS + '/api/feedback', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) }); } catch { /* geen verbinding */ } finally { sending = false; }
+        if (res && res.ok) { U.toast(t('fb.sentTeam')); if (dlg.isConnected) close(); return; }
+        U.toast(t(!res ? 'fb.offline' : res.status === 429 ? 'fb.tooMany' : res.status === 413 ? 'fb.tooBig' : 'fb.failed'), 'error');
       } }],
       onOpen: dlg => {
         dlg.querySelectorAll('[data-fb-kind]').forEach(b => { b.onclick = () => { kind = b.dataset.fbKind; dlg.querySelectorAll('[data-fb-kind]').forEach(x => x.classList.toggle('on', x === b)); }; });

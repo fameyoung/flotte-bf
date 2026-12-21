@@ -5,6 +5,24 @@
   const setRow = (title, desc, ctrl, extra) => `<div class="set-row"><div class="set-txt"><b>${title}</b>${desc ? `<div class="muted small">${desc}</div>` : ''}</div><div class="set-ctrl">${ctrl || ''}</div>${extra || ''}</div>`;
   const numField = (label, key, val, unit, attrs = 'min="0" step="1"') => U.field(label, U.unitInput(key, unit, `type="number" required data-set data-testid="inp-${key === 'gpsRefresh' ? 'gps-refresh' : key}" ${attrs}`, val));
 
+  /* ---- Prullenbak (6.0.14): alleen voor wie mag beheren ---- */
+  const trashName = (f, e) => {
+    const d = e.data || {}, lang = U.settings().lang;
+    const n = d.name ?? d.title ?? d.client ?? d.trackingId ?? d.plate ?? d.contact;
+    if (n && typeof n === 'object') return n[lang] || n.fr || n.nl || e.rowId;
+    if (n) return String(n);
+    if (d.date) { const v = f.get().vehicles.find(x => x.id === d.vehicleId); return [f.fmtDate(String(d.date).slice(0, 10)), v && v.name, f.fmtMoney(d.total ?? d.amount ?? 0)].filter(Boolean).join(' · '); }
+    return e.rowId;
+  };
+  const trashHtml = f => {
+    if (!f.trash || !f.can('admin')) return '';
+    const list = f.trash();
+    const rows = list.map(e => `<div class="set-row" data-testid="trash-row-${esc(e.id)}"><div class="set-txt"><b>${esc(t('trash.type.' + e.type))}: ${esc(trashName(f, e))}</b><div class="muted small">${esc(t('trash.meta', { date: f.fmtDate(e.at.slice(0, 10)) + ' ' + e.at.slice(11, 16), who: (e.by && e.by.name) || '—' }))}${e.photoDropped ? ' · ' + esc(t('trash.noPhoto')) : ''}</div></div>
+      <div class="set-ctrl"><button type="button" class="btn btn-ghost btn-sm" data-trash-restore="${esc(e.id)}" data-testid="trash-restore-${esc(e.id)}">${icon('refresh')}<span>${esc(t('trash.restore'))}</span></button><button type="button" class="btn btn-danger btn-sm" data-trash-purge="${esc(e.id)}" data-testid="trash-purge-${esc(e.id)}">${icon('trash')}<span>${esc(t('trash.purge'))}</span></button></div></div>`).join('');
+    return `<section class="card" data-testid="settings-trash"><div class="card-head"><h2>${icon('trash')}<span>${esc(t('trash.title'))}</span></h2></div><div class="card-body">
+      <p class="note">${esc(t('trash.note'))}</p><div class="set-list">${rows || U.empty(t('trash.empty'))}</div>
+      ${list.length ? `<button type="button" class="btn btn-ghost btn-sm" data-trash-empty data-testid="btn-trash-empty">${icon('trash')}<span>${esc(t('trash.emptyAll'))}</span></button>` : ''}</div></section>`;
+  };
   V.settings = {
     render(root) {
       const f = F(), s = U.settings(), mods = f.MODULES, presets = f.PRESETS, active = f.activePreset(), widgets = f.WIDGETS;
@@ -62,13 +80,13 @@
           </div></section>` +
         /* ---- 5. Data ---- */
         `<section class="card" data-testid="settings-data"><div class="card-head"><h2>${icon('database')}<span>${esc(t('set.data'))}</span></h2></div><div class="card-body">
-          <div class="btn-grid"><button type="button" class="btn btn-ghost" data-backup data-testid="btn-backup">${icon('download')}<span>${esc(t('set.backup'))}</span></button><label class="btn btn-ghost file-btn">${icon('upload')}<span>${esc(t('set.restore'))}</span><input type="file" accept="application/json,.json" data-restore data-testid="inp-restore"></label><button type="button" class="btn btn-ghost" data-csv data-testid="btn-csv">${icon('table')}<span>${esc(t('set.csv'))}</span></button>${f.isOn('reports') ? `<button type="button" class="btn btn-ghost" data-wa data-testid="btn-whatsapp">${icon('chat')}<span>${esc(t('set.whatsapp'))}</span></button>` : ''}<button type="button" class="btn btn-danger-ghost" data-reset data-testid="btn-reset">${icon('refresh')}<span>${esc(t('set.reset'))}</span></button></div>
-          <p class="note">${esc(t('set.dataNote'))}</p></div></section>`;
+          <div class="btn-grid"><button type="button" class="btn btn-ghost" data-backup data-testid="btn-backup">${icon('download')}<span>${esc(t('set.backup'))}</span></button><label class="btn btn-ghost file-btn">${icon('upload')}<span>${esc(t('set.restore'))}</span><input type="file" accept="application/json,.json" data-restore data-testid="inp-restore"></label><button type="button" class="btn btn-ghost" data-csv data-testid="btn-csv">${icon('table')}<span>${esc(t('set.csv'))}</span></button>${f.isOn('reports') ? `<button type="button" class="btn btn-ghost" data-wa data-testid="btn-whatsapp">${icon('chat')}<span>${esc(t('set.whatsapp'))}</span></button>` : ''}${(window.FBFSync?.conflicts?.() || []).length ? `<button type="button" class="btn btn-ghost" data-conflict-copy data-testid="btn-conflict-copy">${icon('download')}<span>${esc(t('sync.conflictCopy'))}</span></button>` : ''}<button type="button" class="btn btn-danger-ghost" data-reset data-testid="btn-reset">${icon('refresh')}<span>${esc(t('set.reset'))}</span></button></div>
+          <p class="note">${esc(t('set.dataNote'))}</p></div></section>` + trashHtml(f);
     },
     after(root) {
       const f = F();
       const st = U.rs('setpage', () => ({ cat: navigator.webdriver ? 'modules' : 'general', picked: !!(navigator.webdriver || window.matchMedia('(min-width:861px)').matches) }));
-      const MAP = { 'settings-modules': 'modules', 'settings-general': 'general', 'settings-categories': 'fleet', 'settings-map': 'fleet', 'settings-accounts': 'accounts', 'settings-sync': 'about', 'settings-data': 'data' };
+      const MAP = { 'settings-modules': 'modules', 'settings-general': 'general', 'settings-categories': 'fleet', 'settings-map': 'fleet', 'settings-accounts': 'accounts', 'settings-sync': 'about', 'settings-data': 'data', 'settings-trash': 'data' };
       const labels = [['general', 'set.cat.general', 'globe'], ['modules', 'set.cat.modules', 'sliders'], ['fleet', 'set.cat.fleet', 'fuel'], ['accounts', 'set.cat.accounts', 'shield'], ['data', 'set.cat.data', 'database'], ['about', 'set.cat.about', 'info']];
       if (!root.querySelector('[data-setcat]')) {
         const nav = document.createElement('nav');
@@ -120,14 +138,14 @@
           const d=new FormData(form); try {f.saveCategory({...cat,name:{nl:d.get('nl').trim(),fr:d.get('fr').trim()},color:d.get('color')}); U.toast(t('msg.saved'));} catch(e){U.err(e);return false;}
         }}]});
       });
-      U.delegate(root, 'click', '[data-cat-del]', el => U.confirm({ title: t('a.delete'), message: t('set.catDelMsg'), ok: t('a.delete'), danger: true }).then(ok => { if (ok) { try { f.deleteCategory(el.dataset.catDel); U.toast(t('msg.deleted')); } catch (e) { U.err(e); } } }));
+      U.delegate(root, 'click', '[data-cat-del]', el => U.confirm({ title: t('a.delete'), message: t('set.catDelMsg'), ok: t('a.delete'), danger: true, undo: 'trash' }).then(ok => { if (ok) { try { f.deleteCategory(el.dataset.catDel); U.toastDeleted(); } catch (e) { U.err(e); } } }));
       /* recurring */
       U.delegate(root, 'click', '[data-rec-add]', () => Fo.recurring(null));
       U.delegate(root, 'click', '[data-rec-edit]', el => Fo.recurring(f.recurring().find(r => r.id === el.dataset.recEdit)));
       U.delegate(root, 'click', '[data-rec-check]', el => { try { f.checkOffRecurring(el.dataset.recCheck); U.toast(t('msg.checkedOffSimple')); } catch (e) { U.err(e); } });
       U.delegate(root, 'click', '[data-rec-pause]', el => { f.stopRecurring(el.dataset.recPause); U.toast(t('msg.paused')); });
       U.delegate(root, 'click', '[data-rec-resume]', el => { f.resumeRecurring(el.dataset.recResume); U.toast(t('msg.resumed')); });
-      U.delegate(root, 'click', '[data-rec-del]', el => U.confirm({ title: t('a.delete'), message: t('rec.delMsg'), ok: t('a.delete'), danger: true }).then(ok => { if (ok) { try { f.deleteRecurring(el.dataset.recDel); U.toast(t('msg.deleted')); } catch (e) { U.err(e); } } }));
+      U.delegate(root, 'click', '[data-rec-del]', el => U.confirm({ title: t('a.delete'), message: t('rec.delMsg'), ok: t('a.delete'), danger: true, undo: 'trash' }).then(ok => { if (ok) { try { f.deleteRecurring(el.dataset.recDel); U.toastDeleted(); } catch (e) { U.err(e); } } }));
       U.delegate(root, 'click', '[data-nav-veh]', () => { U.go('#/vehicles'); });
       U.delegate(root, 'change', '[data-lang-set]', el => { try { localStorage.setItem('flottebf.langChosen', 'user'); } catch (e) {} f.updateSettings({ lang: el.value }); document.documentElement.lang = el.value === 'mos' || el.value === 'dyu' ? 'fr' : el.value; U.toast(t('msg.lang')); });
       U.delegate(root, 'click', '[data-tour-restart]', () => { localStorage.removeItem('flottebf.tourDone'); window.FBFV5?.tour(0); });
@@ -142,8 +160,12 @@
       U.delegate(root, 'click', '[data-gps-test]', () => { const out = root.querySelector('#gpsTestRes'); out.textContent = t('set.gpsTesting'); f.testGpsServer().then(r => { out.textContent = r.simulated && r.ok ? r.message : r.ok ? t('set.gpsOk', { ms: r.latencyMs, msg: r.message }) : t('set.gpsFail', { msg: r.message }); }).catch(e => { out.textContent = t('set.gpsFail', { msg: e.message }); }); });
       /* data */
       U.delegate(root, 'click', '[data-backup]', () => { U.download(`flottebf-backup-${new Date().toISOString().slice(0, 10)}.json`, f.exportJSON(), 'application/json'); U.toast(t('msg.backup')); });
+      U.delegate(root, 'click', '[data-conflict-copy]', () => U.downloadConflict());
       U.delegate(root, 'click', '[data-csv]', () => { U.download(`flottebf-export-${new Date().toISOString().slice(0, 10)}.csv`, f.exportCSV(), 'text/csv;charset=utf-8'); U.toast(t('msg.csv')); });
       U.delegate(root, 'click', '[data-wa]', () => U.reportDialog(U.settings().period));
+      U.delegate(root, 'click', '[data-trash-restore]', el => { try { f.restoreTrash(el.dataset.trashRestore); U.toast(t('trash.restored')); } catch (e) { U.err(e); } });
+      U.delegate(root, 'click', '[data-trash-purge]', el => { const e = f.trash().find(x => x.id === el.dataset.trashPurge); if (!e) return; U.confirm({ title: t('trash.purge'), message: t('trash.purgeMsg', { name: trashName(f, e) }), ok: t('trash.purge'), danger: true }).then(ok => { if (ok) { try { f.purgeTrash(e.id); U.toast(t('trash.purged')); } catch (err) { U.err(err); } } }); });
+      U.delegate(root, 'click', '[data-trash-empty]', () => U.confirm({ title: t('trash.emptyAll'), message: t('trash.emptyMsg'), ok: t('trash.emptyAll'), danger: true }).then(ok => { if (ok) { f.emptyTrash(); U.toast(t('trash.emptied')); } }));
       U.delegate(root, 'click', '[data-reset]', () => U.confirm({ title: t('set.reset'), message: t('set.resetMsg'), ok: t('set.reset'), danger: true }).then(ok => { if (ok) { f.resetDemo(); U.toast(t('msg.reset')); } }));
       U.delegate(root, 'change', '[data-restore]', el => { const file = el.files && el.files[0]; if (!file) return; U.confirm({ title: t('set.restore'), message: t('set.restoreMsg'), ok: t('set.restore'), danger: true }).then(ok => { if (!ok) { el.value = ''; return; } el.value=''; U.readText(file).then(txt => { const r = f.importJSON(txt); if (r.ok) U.toast(t('msg.restored')); else U.toast(r.error || t('err.version'), 'error'); }).catch(() => U.toast(t('err.version'), 'error')); }); });
     }

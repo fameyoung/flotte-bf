@@ -111,13 +111,13 @@
       ${showSettings?`<div class="side-pin">${item(settings)}</div>`:''}
       ${quick?`<div class="side-cta">${quick}</div>`:''}
       ${accountChip('side')}
-      <div class="side-foot">${helpBtn()}${theme('id="themeBtn" data-testid="btn-theme"')}<button type="button" class="icon-btn" id="collapseBtn" title="${esc(t('a.collapse'))}" aria-label="${esc(t('a.collapse'))}" data-testid="btn-collapse">${icon('panel')}</button>${lang}</div></aside>`;
+      <div class="side-foot">${window.FBFUpdate?.badgeHtml?.()||''}${helpBtn()}${theme('id="themeBtn" data-testid="btn-theme"')}<button type="button" class="icon-btn" id="collapseBtn" title="${esc(t('a.collapse'))}" aria-label="${esc(t('a.collapse'))}" data-testid="btn-collapse">${icon('panel')}</button>${lang}</div></aside>`;
     // Vaste middenpositie voor de + FAB, ook als sommige modules uit staan.
     const short=items.slice(0,3),tab=i=>short[i]?item(short[i],'tab'):'<span class="tab" aria-hidden="true"></span>';
     const canAdd=['fillups','expenses','trips','issues','bugs'].some(m=>f.isOn(m));
     const add=`<button type="button" class="tab-add" data-fab aria-label="${esc(t('a.add'))}" data-testid="fab"${!canAdd?' disabled':''}>${icon('plus')}</button>`;
     const lastTab=showSettings?item(settings,'tab'):`<button type="button" class="tab" data-mobile-menu aria-label="${esc(t('a.mainNav'))}">${icon('more')}<span>${esc(t('a.more'))}</span></button>`;
-    const mtop=`<header class="mtop"><button type="button" class="icon-btn" data-mobile-menu data-testid="mobile-modules" aria-label="${esc(t('a.mainNav'))}">${icon('menu')}</button>${brand}<div class="mtop-r"><button type="button" class="icon-btn" data-cmdk data-testid="cmdk-open-m" aria-label="${esc(t('cmdk.short'))}">${icon('search')}</button>${helpBtn()}${theme('')}${lang}</div></header>`;
+    const mtop=`<header class="mtop"><button type="button" class="icon-btn" data-mobile-menu data-testid="mobile-modules" aria-label="${esc(t('a.mainNav'))}">${icon('menu')}</button>${brand}<div class="mtop-r">${window.FBFUpdate?.badgeHtml?.()||''}<button type="button" class="icon-btn" data-cmdk data-testid="cmdk-open-m" aria-label="${esc(t('cmdk.short'))}">${icon('search')}</button>${helpBtn()}${theme('')}${lang}</div></header>`;
     document.getElementById('shell').innerHTML=`${mtop}${window.FBFUpdate?.barHtml?.()||''}${window.FBFSync?.barHtml?.()||''}${sidebar}<main class="main" id="main"><div class="page" id="page" data-testid="page"></div></main><nav class="tabbar" aria-label="${esc(t('a.mainNav'))}">${tab(0)}${tab(1)}${add}${tab(2)}${lastTab}</nav>`;
     const navNow = document.querySelector('#sidebar .nav');
     if (navNow) navNow.scrollTop = navY;
@@ -228,6 +228,11 @@
       U.refresh();
     });
     U.render();
+    // Sync-conflict of geweigerde opslag: eerlijk melden, met de conflictkopie meteen te downloaden.
+    window.FBFSync?.onNotice?.(n=>{
+      const msg=(n.kind==='refused'?U.t('sync.refused',{msg:n.message||''}):U.t('sync.conflict'))+(n.saved===false?' '+U.t('sync.notSaved'):'');
+      U.toast(msg,'error',{label:U.t('sync.conflictCopy'),onClick:()=>U.downloadConflict()});
+    });
     window.FBFSync?.start?.();
     window.FBFUpdate?.start?.();
     const isNative=()=>!!(window.__TAURI_INTERNALS__||window.__TAURI__||window.FlotteAndroid||location.hostname==='tauri.localhost'||location.hostname==='appassets.local');

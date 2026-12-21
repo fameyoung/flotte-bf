@@ -74,11 +74,20 @@ window.FBFUI = window.FBFUI || {};
 
   /* ---------- toast ---------- */
   let toastTimer = null;
-  U.toast = (msg, kind) => {
+  // action = { label, onClick }: een knop in de toast (bv. Ongedaan maken); de toast blijft dan 10 seconden staan.
+  U.toast = (msg, kind, action) => {
     const el = document.getElementById('toast'); if (!el) return;
-    el.className = 'toast show ' + (kind || 'ok');
-    el.innerHTML = U.icon(kind === 'error' ? 'alert' : kind === 'info' ? 'info' : 'check') + '<span>' + U.esc(msg) + '</span>';
-    clearTimeout(toastTimer); toastTimer = setTimeout(() => { el.className = 'toast'; }, 2800);
+    el.className = 'toast show ' + (kind || 'ok') + (action ? ' has-act' : '');
+    el.innerHTML = U.icon(kind === 'error' ? 'alert' : kind === 'info' ? 'info' : 'check') + '<span>' + U.esc(msg) + '</span>'
+      + (action ? `<button type="button" class="toast-act" data-testid="toast-undo">${U.esc(action.label)}</button>` : '');
+    clearTimeout(toastTimer);
+    if (action) el.querySelector('.toast-act').onclick = () => { clearTimeout(toastTimer); el.className = 'toast'; action.onClick(); };
+    toastTimer = setTimeout(() => { el.className = 'toast'; }, action ? 10000 : 2800);
+  };
+  // Na een verwijdering: melding met Ongedaan maken (zet het laatst verwijderde item uit de prullenbak terug).
+  U.toastDeleted = msg => {
+    const F = window.FBF, e = F && F.lastTrash ? F.lastTrash() : null;
+    U.toast(msg || U.t('msg.deleted'), 'ok', e ? { label: U.t('trash.undo'), onClick: () => { try { F.restoreTrash(e.id); U.toast(U.t('trash.restored')); } catch (err) { U.err(err); } } } : null);
   };
   U.err = e => { U.toast(e && e.message ? e.message : String(e), 'error'); };
 
@@ -108,12 +117,40 @@ window.FBFUI = window.FBFUI || {};
     return { close, root: dlg };
   };
   U.closeDialog = () => { const ov = document.getElementById('overlay'); if (ov && ov.classList.contains('open')) { const b = ov.querySelector('[data-close]'); if (b) b.click(); } };
-  U.confirm = o => new Promise(res => {
+  // armMs: de Ja-knop is zo lang uitgeschakeld en klikken in die tijd tellen niet. Zo bevestigt een
+  // dubbelklik/dubbeltik op de knop van stap 1 niet meteen ook stap 2 (die knop staat op dezelfde plek).
+  const ask = o => new Promise(res => {
     let done = false;
+    const opened = Date.now();
     const settle = v => { if (!done) { done = true; res(v); } };
-    U.dialog({ title: o.title, body: `<p class="dlg-msg">${U.esc(o.message)}</p>`, onClose: () => settle(false),
-      actions: [{ label: o.cancel || U.t('a.cancel'), onClick: () => settle(false) }, { label: o.ok || U.t('a.ok'), kind: o.danger ? 'btn-danger' : 'btn-primary', icon: o.danger ? 'trash' : 'check', onClick: () => settle(true) }] });
+    U.dialog({ title: o.title, body: `<p class="dlg-msg"${o.testid ? ` data-testid="${o.testid}"` : ''}>${U.esc(o.message)}</p>`, onClose: () => settle(false),
+      onOpen: dlg => {
+        if (!o.armMs || !dlg || !dlg.querySelector) return;
+        const yes = dlg.querySelector('[data-act="1"]');
+        if (!yes) return;
+        yes.disabled = true;
+        yes.setAttribute('aria-disabled', 'true');
+        setTimeout(() => { yes.disabled = false; yes.removeAttribute('aria-disabled'); }, o.armMs);
+      },
+      actions: [{ label: o.cancel || U.t('a.cancel'), onClick: () => settle(false) }, { label: o.ok || U.t('a.ok'), kind: o.danger ? 'btn-danger' : 'btn-primary', icon: o.danger ? 'trash' : 'check', onClick: () => { if (o.armMs && Date.now() - opened < o.armMs) return false; settle(true); } }] });
   });
+  // Bij danger volgt na de eerste Ja altijd een tweede vraag. Het eerste venster is dan al dicht.
+  // again:false alleen voor een aanroeper die zelf al een tweede stap heeft.
+  // undo zegt wat de tweede vraag belooft: 'trash' (gaat naar de Prullenbak), 'resume' (later te hervatten),
+  // 'draft' (telt pas na Opslaan). Zonder undo is de actie onomkeerbaar.
+  const AGAIN = {
+    trash: ['a.sureTrash', 'a.yesDelete'],
+    resume: ['a.sureResume', 'a.yesStop'],
+    draft: ['a.sureDraft', 'a.yesDelete'],
+    none: ['a.sureMsg', 'a.deleteForever']
+  };
+  const SECOND_STEP_ARM_MS = 600;
+  U.confirm = async o => {
+    const first = await ask(o);
+    if (!first || !o.danger || o.again === false) return first;
+    const [msg, ok] = AGAIN[o.undo] || AGAIN.none;
+    return ask({ title: U.t('a.sureTitle'), message: U.t(msg), ok: U.t(ok), danger: true, testid: 'confirm-again', armMs: SECOND_STEP_ARM_MS });
+  };
 
   /* ---------- mobile action sheet ---------- */
   U.sheet = function (items, title, mode) {
@@ -173,6 +210,12 @@ window.FBFUI = window.FBFUI || {};
   U.notice = (title, msg, actions) => `<div class="notice"><span class="sic">${U.icon('info')}</span><h2>${U.esc(title)}</h2><p>${U.esc(msg)}</p><div class="notice-actions">${actions}</div></div>`;
 
   /* ---------- files ---------- */
+  // Laatste conflictkopie van de sync (lokale staat die niet naar de server kon) als JSON downloaden.
+  U.downloadConflict = () => {
+    const c = window.FBFSync && FBFSync.conflicts ? FBFSync.conflicts()[0] : null;
+    if (!c) { U.toast(U.t('sync.noConflict'), 'info'); return; }
+    U.download(`flottebf-conflictkopie-${String(c.at || '').slice(0, 19).replace(/[:T]/g, '-')}.json`, JSON.stringify(c.doc, null, 2), 'application/json');
+  };
   U.download = (filename, text, mime) => { const b = new Blob([text], { type: mime || 'application/octet-stream' }); const u = URL.createObjectURL(b); const a = document.createElement('a'); a.href = u; a.download = filename; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 2000); };
   U.readFile = file => new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(r.result); r.onerror = () => rej(r.error); r.readAsDataURL(file); });
   U.readText = file => new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(r.result); r.onerror = () => rej(r.error); r.readAsText(file); });

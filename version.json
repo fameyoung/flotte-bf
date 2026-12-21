@@ -1,11 +1,25 @@
 {
-  "version": "6.0.13",
+  "version": "6.0.14",
   "date": "2026-12-20",
   "fr": [
-    "Plus sûr : l’application ne contient plus de mots de passe fixes, sauf pour la démo. Les vrais comptes se connectent uniquement via le serveur."
+    "La suppression demande maintenant deux fois. Les éléments ordinaires vont dans la Corbeille après « Oui, supprimer » ; seules les actions vraiment irréversibles (Effacer définitivement, Vider la corbeille, Effacer la démo, réinitialisation, restauration d'une sauvegarde, réinitialiser le flow) affichent « Cette action est irréversible » avec Supprimer définitivement.",
+    "Supprimé par erreur ? Touchez Annuler dans le message pendant 10 secondes.",
+    "Nouvelle Corbeille (Paramètres › Données) : les éléments supprimés restent 30 jours, avec Restaurer et Effacer définitivement. Ce que supprime le répartiteur ou le comptable y arrive aussi.",
+    "Attention avec deux appareils : si l'un supprime un élément pendant que l'autre le modifie (hors ligne), la Corbeille contient la version d'avant cette modification ; cette modification est perdue. Si l'élément est encore utilisé (par exemple un plein sur un véhicule supprimé), la suppression n'a pas lieu.",
+    "Supprimer une étape ou un lien dans le Trip Flow demande aussi une confirmation.",
+    "Nouvelle version ? Une petite fenêtre s'affiche une fois avec les nouveautés (Mettre à jour ou Plus tard), et un bouton de mise à jour avec un point reste visible jusqu'à la mise à jour. Après la mise à jour, vous voyez brièvement les nouveautés.",
+    "Signaler un problème ou une idée : il est maintenant indiqué que votre signalement arrive chez l'équipe de développement. Si l'envoi échoue (pas de connexion, trop de signalements, photo trop grande), l'application le dit honnêtement.",
+    "Si le serveur ne peut pas enregistrer vos modifications (par exemple parce qu'un élément a entre-temps été effacé définitivement), un message s'affiche et vos modifications locales sont conservées dans une copie de conflit : Paramètres › Données › Télécharger la copie de conflit (les 3 dernières)."
   ],
   "nl": [
-    "Veiliger: de app bevat geen vaste wachtwoorden meer, behalve voor de demo. Echte accounts loggen alleen in via de server."
+    "Verwijderen vraagt nu twee keer. Gewone items gaan na 'Ja, verwijderen' naar de Prullenbak; alleen bij echt onomkeerbare acties (Definitief wissen, Prullenbak leegmaken, Demo wissen, reset, back-up herstellen, flow terugzetten) staat 'Dit kan niet ongedaan worden gemaakt' met Definitief verwijderen.",
+    "Verwijderd? Klik 10 seconden lang op Ongedaan maken in de melding.",
+    "Nieuwe Prullenbak (Instellingen › Gegevens): verwijderde items blijven 30 dagen staan, met Terugzetten en Definitief wissen. Ook wat de verkeersleider of boekhouder verwijdert, komt erin.",
+    "Let op bij twee apparaten: verwijdert de een een item terwijl de ander het (offline) wijzigt, dan staat in de Prullenbak de versie van vóór die wijziging; die wijziging zelf gaat verloren. Wordt het item nog gebruikt (bijvoorbeeld een tankbeurt op een verwijderd voertuig), dan gaat de verwijdering niet door.",
+    "Een stap of koppeling in de Trip Flow verwijderen vraagt nu ook om bevestiging.",
+    "Nieuwe versie? Je krijgt één keer een schermpje met wat er nieuw is (Nu bijwerken of Later), en bovenaan staat een update-knop met een stip tot je hebt bijgewerkt. Na het bijwerken zie je kort wat er nieuw is.",
+    "Probleem of idee melden: er staat nu bij dat je melding bij het ontwikkelteam komt. Lukt versturen niet (geen verbinding, te veel meldingen, foto te groot), dan zegt de app dat eerlijk.",
+    "Kan de server je wijzigingen niet opslaan (bijvoorbeeld omdat iets intussen definitief is gewist), dan krijg je een melding en blijven je lokale wijzigingen bewaard als conflictkopie: Instellingen › Gegevens › Conflictkopie downloaden (de laatste 3)."
   ],
   "sync": "https://flotte.213-136-83-202.sslip.io",
   "update": "https://flotte.213-136-83-202.sslip.io/releases/version.json",

@@ -14,7 +14,7 @@
   const tabs = (prefix, name, opts, cur) => `<div class="seg mod-tabs" role="tablist">${opts.map(o => `<button type="button" role="tab" aria-selected="${o[0] === cur}" class="${o[0] === cur ? 'on' : ''}" data-mtab="${name}" data-val="${esc(o[0])}" data-testid="${prefix}-${esc(o[0])}">${o[2] ? icon(o[2]) : ''}<span>${esc(o[1])}</span></button>`).join('')}</div>`;
   const bindTabs = (root, fn) => U.delegate(root, 'click', '[data-mtab]', el => fn(el.dataset.mtab, el.dataset.val));
   const ti = (dlg, ...ids) => [...dlg.querySelectorAll('.dlg-foot .btn')].forEach((b, i) => ids[i] && b.setAttribute('data-testid', ids[i]));
-  const confirmDel = (msg, fn) => U.confirm({ title: t('a.delete'), message: msg, ok: t('a.delete'), danger: true }).then(ok => { if (ok) { try { fn(); U.toast(t('msg.deleted')); } catch (e) { U.err(e); } } });
+  const confirmDel = (msg, fn) => U.confirm({ title: t('a.delete'), message: msg, ok: t('a.delete'), danger: true, undo: 'trash' }).then(ok => { if (ok) { try { fn(); U.toastDeleted(); } catch (e) { U.err(e); } } });
   const iconBtn = (ic, label, attrs, cls = '') => `<button type="button" class="icon-btn ${cls}" ${attrs} title="${esc(label)}" aria-label="${esc(label)}">${icon(ic)}</button>`;
   function formDialog({ title, body, wide, prefix, onSave, onOpen }) {
     return U.dialog({ title, wide, body: `<form class="form-grid mod-form" onsubmit="return false" novalidate>${body}</form>`,
